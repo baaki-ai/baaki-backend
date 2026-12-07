@@ -1,0 +1,70 @@
+# Baaki: decision records
+
+Status: 2, 3, 4 and 5 accepted, the rest proposed, 7 December 2026. Product decisions are in [PRODUCT.md](PRODUCT.md).
+
+## 1. A modular backend plus one AI service
+- **Context:** one developer, 12 weeks. AI work takes seconds; normal requests should take milliseconds.
+- **Options:** many microservices, one application, or a modular backend with a separate AI service.
+- **Choice:** a multi-module Spring Boot backend, run as `api` and `worker`, and a separate AI service.
+- **Trade-off:** an extra network call, and the AI service must ask the backend for data.
+- **Reconsider if:** one backend module needs very different scaling.
+
+## 2. Four repositories (chosen by Sumit)
+- **Options:** a monorepo, or separate repos.
+- **Choice:** frontend, backend, agents and Kubernetes. Each has its own language, pipeline and README, and can be shown on its own.
+- **Trade-off:** features can need matching changes in several repos. Shared API definitions and add-first changes keep them working together.
+- **Replaces:** the earlier monorepo proposal.
+
+## 3. ADK for Python (accepted 7 December 2026)
+- **Context:** ADK also exists for Java, Go, TypeScript and Kotlin. Python has built-in evaluation; the Java docs list it as "coming soon".
+- **Choice:** Python, in its own service. With a separate AI repo, Java no longer had the advantage of sharing code with the backend.
+- **Trade-off:** a second backend language to learn, test and explain.
+- **Reconsider if:** the Python code grows beyond what one person can maintain.
+
+## 4. Spanner (chosen by Sumit, 7 December 2026)
+- **Options:** Cloud SQL for Postgres (recommended by Claude for cost and fit), Firestore, Spanner.
+- **Choice:** Spanner.
+- **Gains:** strong transactions, growth without re-architecture, and hands-on practice with key design, interleaving and hotspots.
+- **Trade-off:** about $65 or more a month after the 90-day trial, no row-level security, no backups during the trial, and a local emulator that forgets its data on restart.
+- **Interview answer:** be honest. "10K users don't need Spanner. I chose it to learn distributed database design, and here is what it cost."
+- **Reconsider if:** the monthly cost is too high when the trial ends.
+
+## 5. Kubernetes on GKE (chosen by Sumit, 7 December 2026)
+- **Options:** Cloud Run (about $0 at launch), GKE.
+- **Choice:** GKE Autopilot, with Kustomize and GitHub Actions, deployed by commit ID from `baaki-kubernetes`.
+- **Gains:** Kubernetes skills, always-on services, and a full deployment history in Git.
+- **Trade-off:** about $70 a month, and more to learn and maintain.
+- **Reconsider if:** the trial credit runs out. Argo CD is a possible later lesson.
+
+## 6. Pub/Sub with an outbox
+- **Options:** AI work inside the request, in-memory background threads, Cloud Tasks, Pub/Sub.
+- **Choice:** Pub/Sub pull with an outbox table. Pods are always on, so they can pull work at their own pace, with no public endpoint.
+- **Trade-off:** more moving parts. At 10 users, Cloud Tasks would also do; Pub/Sub lets us add consumers later, such as the daily email.
+- **Reconsider if:** there is never a second consumer.
+
+## 7. One daily check, not a timer per invoice
+- **Choice:** a Kubernetes CronJob runs a daily query for invoices that are due.
+- **Why:** dates change whenever a client replies, and stale timers would need cancelling.
+- **Trade-off:** accurate to the day, not the minute, which is enough here.
+
+## 8. The agent proposes, the user decides
+- **Choice:** the agent can only read data and return suggestions. The backend checks and saves them.
+- **Why:** a wrong message can lose a client, and a tool that doesn't exist can't be misused.
+- **Trade-off:** less automation.
+- **Reconsider if:** users ask for approved messages to be sent for them.
+
+## 9. Polling for background work, streaming for chat
+- **Choice:** the screen checks a job every second or two until it's done. Only chat streams.
+- **Why:** polling is simple and survives bad mobile networks.
+- **Reconsider if:** polling becomes a large share of traffic.
+
+## 10. User ID first in every key
+- **Choice:** every user-owned table starts its primary key with `user_id`, and one data layer requires a user for every query.
+- **Why:** Spanner has no row-level security, and this also keeps a user's data together for fast reads.
+- **Trade-off:** one wall, not two, so the isolation tests must never be skipped.
+
+## 11. The AI service has no database access
+- **Options:** give it a database login, send all data with each request, or let it read through the backend.
+- **Choice:** read through the backend, with a signed pass for one user and one task.
+- **Why:** access rules live in one place, and a compromised AI service can't read everyone's data.
+- **Trade-off:** more calls per task, and the worker needs spare capacity for callbacks.
