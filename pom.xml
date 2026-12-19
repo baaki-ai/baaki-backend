@@ -19,9 +19,11 @@
 
     <properties>
         <java.version>21</java.version>
+        <spring-boot.run.skip>true</spring-boot.run.skip>
     </properties>
 
     <modules>
+        <module>baaki-common</module>
         <module>baaki-app</module>
     </modules>
 </project>

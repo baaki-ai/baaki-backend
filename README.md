@@ -4,7 +4,7 @@ Java and Spring Boot backend for [Baaki](docs/PRODUCT.md), an agent that helps f
 
 ## Run locally
 
-You need Java 21 and Docker Desktop.
+You need Java 21, Docker Desktop and Node 22 or newer.
 
 1. Start Postgres. The first start also creates the tables from `db/schema.sql`:
 
@@ -18,11 +18,25 @@ You need Java 21 and Docker Desktop.
    ./mvnw verify
    ```
 
-3. Run the app on port 8080:
+3. Start the sign-in emulator, and leave it running:
 
    ```bash
-   ./mvnw -pl baaki-app spring-boot:run
+   npx -y firebase-tools@16 emulators:start --only auth --project demo-baaki
    ```
+
+4. In another tab, run the app on port 8080:
+
+   ```bash
+   ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+   ```
+
+5. Call the API as a pretend user:
+
+   ```bash
+   curl -i -H "Authorization: Bearer $(./scripts/test-token.sh asha)" localhost:8080/api/v1/me
+   ```
+
+The `local` profile accepts the emulator's unsigned tokens. Never use it outside your own computer. Without it, the app accepts only tokens signed by Firebase.
 
 To look at the data:
 
