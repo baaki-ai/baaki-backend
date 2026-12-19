@@ -1,6 +1,6 @@
 # Baaki: decision records
 
-Status: 2, 3, 4 and 5 accepted, the rest proposed, 7 December 2026. Product decisions are in [PRODUCT.md](PRODUCT.md).
+Status: 2, 3, 5 and 12 accepted, 4 replaced by 12, the rest proposed. Last updated 19 December 2026. Product decisions are in [PRODUCT.md](PRODUCT.md).
 
 ## 1. A modular backend plus one AI service
 - **Context:** one developer, 12 weeks. AI work takes seconds; normal requests should take milliseconds.
@@ -21,7 +21,7 @@ Status: 2, 3, 4 and 5 accepted, the rest proposed, 7 December 2026. Product deci
 - **Trade-off:** a second backend language to learn, test and explain.
 - **Reconsider if:** the Python code grows beyond what one person can maintain.
 
-## 4. Spanner (chosen by Sumit, 7 December 2026)
+## 4. Spanner (chosen by Sumit, 7 December 2026, replaced by 12)
 - **Options:** Cloud SQL for Postgres (recommended by Claude for cost and fit), Firestore, Spanner.
 - **Choice:** Spanner.
 - **Gains:** strong transactions, growth without re-architecture, and hands-on practice with key design, interleaving and hotspots.
@@ -60,11 +60,20 @@ Status: 2, 3, 4 and 5 accepted, the rest proposed, 7 December 2026. Product deci
 
 ## 10. User ID first in every key
 - **Choice:** every user-owned table starts its primary key with `user_id`, and one data layer requires a user for every query.
-- **Why:** Spanner has no row-level security, and this also keeps a user's data together for fast reads.
-- **Trade-off:** one wall, not two, so the isolation tests must never be skipped.
+- **Why:** a lookup without the right user finds nothing, and reading one user's rows is fast.
+- **Trade-off:** one wall, not two, so the isolation tests must never be skipped. Postgres row-level security could be the second wall.
 
 ## 11. The AI service has no database access
 - **Options:** give it a database login, send all data with each request, or let it read through the backend.
 - **Choice:** read through the backend, with a signed pass for one user and one task.
 - **Why:** access rules live in one place, and a compromised AI service can't read everyone's data.
 - **Trade-off:** more calls per task, and the worker needs spare capacity for callbacks.
+
+## 12. Postgres instead of Spanner (chosen by Sumit, 19 December 2026)
+- **Context:** Spanner would cost about $65 a month after its 90-day trial. Its local emulator forgets all data on restart and has no query screen. Only one table existed, so changing was cheap.
+- **Options:** keep Spanner, Firestore, Postgres.
+- **Choice:** Postgres, in Docker locally. Where it runs when live is decided in Sprint 8.
+- **Gains:** cheaper to keep running, easy to look at the data, local data survives restarts, and more widely used.
+- **Trade-off:** less practice with distributed database design, and growing past one server takes more work. 10K users don't need that.
+- **Why not Firestore:** clients, invoices and payments are closely linked, which suits SQL tables.
+- **Replaces:** decision 4.
