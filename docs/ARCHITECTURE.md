@@ -4,7 +4,7 @@ Status: draft for approval, 7 December 2026. The reasons behind each choice are 
 
 ## 1. The system in one minute
 
-The Java backend runs on Google Kubernetes Engine (GKE) in two modes from one codebase. The **API** answers the user quickly. The **worker** handles background jobs. A separate Python **AI service** runs the agents. Spanner holds the truth, and only the backend can reach it.
+The Java backend runs on Google Kubernetes Engine (GKE) in two modes from one codebase. The **API** answers the user quickly. The **worker** handles background jobs. A separate Python **AI service** runs the agents. Postgres holds the truth, and only the backend can reach it.
 
 ```mermaid
 flowchart LR
@@ -16,7 +16,7 @@ flowchart LR
     I[AI pods<br/>Python, ADK]
     C[Daily CronJob]
   end
-  A --> D[(Spanner)]
+  A --> D[(Postgres)]
   A -->|event| P[Pub/Sub]
   W -->|pulls events| P
   C -->|followup.due events| P
@@ -38,7 +38,6 @@ flowchart LR
 | Outbox | Saving the note in the database together with the change, so neither can be lost |
 | Idempotent | Handling the same note twice has the same result as handling it once |
 | Dead-letter topic | Where notes go after repeated failures, so a person can look at them |
-| Interleaved tables | Spanner stores a user's invoices physically next to that user's row, so reading them is fast |
 | Pod | One running copy of a service in Kubernetes |
 | ADK | Google's toolkit for building agents that can call functions, known as tools |
 
@@ -82,7 +81,7 @@ Module rules: `common` depends on nothing. `account` and `invoice` may use `comm
 ```
 baaki-kubernetes/
   base/               api, worker, ai, cronjob
-  overlays/local/     your laptop (kind), with the Spanner emulator
+  overlays/local/     your laptop (kind), with Postgres in Docker
   overlays/prod/      GKE, with the live commit IDs
 ```
 
@@ -107,11 +106,11 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 | `chat_message` | user_id, role, content, created_at |
 | `ai_usage` | user_id, day, actions, input_tokens, output_tokens |
 
-**Spanner design**
-- IDs are random UUIDs. Counting IDs would send every new row to the same server (a hotspot).
-- `user_id` is the **first part of every primary key**: `invoice` is keyed by `(user_id, invoice_id)` and interleaved under `app_user`. `payment`, `message`, `proposal` and `timeline_event` are interleaved under `invoice`.
-- Indexes: `invoice(user_id, status, next_action_at)`, `invoice(next_action_at)` for the daily check, a unique index on `agent_job(event_id)`, and a null-filtered index for unpublished outbox events. The outbox index starts with a shard number, because ordering by time alone would create a hotspot.
-- Use GoogleSQL with Google's Spanner JDBC driver and Spring's `JdbcClient`. Spanner can abort a transaction under contention, so transactions must be safe to retry and never contain an AI call.
+**Postgres design**
+- IDs are random UUIDs, so nobody can guess the next one from a link.
+- `user_id` is the **first part of the primary key** of every table a user owns: `invoice` is keyed by `(user_id, invoice_id)`. Child tables link back with both columns, so a payment can't point to another user's invoice.
+- Indexes: `invoice(user_id, status, next_action_at)`, `invoice(next_action_at)` for the daily check, a unique index on `agent_job(event_id)`, and a partial index covering only unpublished outbox events.
+- Queries use Spring's `JdbcClient` with plain SQL. No transaction stays open during an AI call.
 
 `payment` is new: the prototype's "half now, half later" case needs part-payments.
 
@@ -211,7 +210,7 @@ There is **no** tool to send a message, mark an invoice paid, change an amount o
 
 **Evaluation:** start with 50 made-up, labelled replies (English and Hinglish) and grow to 150. Run them with ADK's evaluation tools and pytest whenever a prompt, tool or model changes. Release only if at least 90% are correct and **no** promise, problem or refusal is read as "says paid". Normal builds use a fake model.
 
-**Memory:** conversations live in our Spanner tables. The API sends the last 20 messages with each chat request, and the AI service uses them in a temporary session.
+**Memory:** conversations live in our Postgres tables. The API sends the last 20 messages with each chat request, and the AI service uses them in a temporary session.
 
 **Model:** start with `gemini-3.5-flash-lite`. Move reply reading to `gemini-3.8-flash` only if the evaluation misses its target.
 
@@ -232,7 +231,7 @@ There is **no** tool to send a message, mark an invoice paid, change an amount o
 
 **Must-pass tests:** user A gets `404` for every one of user B's records, the same holds through every agent tool, and a set of hostile replies changes nothing.
 
-Spanner has no row-level security, so there is no second wall inside the database. The single data layer and the must-pass tests carry that weight. The daily check works across users, so it has its own small query that returns only IDs.
+The single data layer and the must-pass tests carry that weight. Postgres also offers row-level security, where the database itself hides other users' rows. We decide in Sprint 3 whether to add it as a second wall. The daily check works across users, so it has its own small query that returns only IDs.
 
 **Before real users:** a short privacy notice, working account deletion, and paid Gemini access. Google's terms say [unpaid use may train its products and be read by reviewers](https://ai.google.dev/gemini-api/terms); paid use isn't used that way.
 
@@ -243,7 +242,7 @@ These are estimates to be proved by load tests, not results.
 - 500 people online, each making a request every 10 seconds = **50 requests a second**. Design for double: **100**.
 - At 100 ms each, that is 100 × 0.1 = **10 requests in progress at once**.
 - One API pod could cope on paper. Autoscale from 1 to 4.
-- Spanner's free trial instance handles roughly 500 simple reads or 100 simple writes a second, and Google says not to load-test on it. Use a small paid instance for a few hours for the real test, then delete it.
+- Postgres limits how many connections can be open at once, so the pods together must stay under that limit. Measure this in the load test.
 - Chat: if 5% are chatting, that is 25 open streams.
 
 Pods are always on, so there is no slow first request. With one pod per service, a crash means a short outage, which is acceptable at launch.
@@ -252,29 +251,29 @@ Pods are always on, so there is no slow first request. With one pod per service,
 
 Prices read on 7 December 2026 at US (Iowa) rates. **Check Mumbai rates before creating anything.**
 
-| Item | During the trials | After the trials |
+| Item | During the credit | After the credit |
 |---|---|---|
 | GKE cluster fee ($74.40) | $0, covered by the monthly free-tier credit | $0 |
 | GKE pods: 1.25 vCPU, 2.5 GiB in total | about $50 | about $50 |
 | Load balancer | about $18 | about $18 |
-| Spanner | $0 for 90 days | **roughly $65 or more** (estimate, price not confirmed) |
+| Postgres | Cloud SQL, paid from the credit, or a host with a free plan | **Depends on the host, price not checked yet** |
 | Gemini, about 10 users | about $1 | about $1 |
 | Files, images | about $1 | about $1 |
-| **Total** | **about $70, paid from the $300 credit** | **about $135 or more** |
+| **Total** | **about $70 plus the database, paid from the $300 credit** | **about $70 plus the database** |
 
 A domain name is also needed for HTTPS on the API, paid yearly.
 
-**Two separate trials**
-- **$300 credit:** 90 days, new Google Cloud customers only.
-- **Spanner free trial instance:** 90 days, 10 GB, open to existing customers too, and doesn't use the credit. No backups and no uptime guarantee. On day 91 it stops answering. 30 days later it is **deleted with its data** unless upgraded.
+**The $300 credit** lasts 90 days and is for new Google Cloud customers only.
 
-**Before the trials end, choose one:** pay to keep it live; export the data, delete everything and keep the demo video and sample workspace; or run it only around interviews. Tell real users in advance.
+**Where Postgres runs when live is decided in Sprint 8:** Cloud SQL (paid, on Google Cloud) or an outside host with a free plan. Check prices and limits then.
 
-**A cheaper fallback:** the containers can also run on Cloud Run, but Spanner would still be the main cost. Pulling from Pub/Sub would need changing to push.
+**Before the credit ends, choose one:** pay to keep it live; export the data, delete everything and keep the demo video and sample workspace; or run it only around interviews. Tell real users in advance.
+
+**A cheaper fallback:** the containers can also run on Cloud Run, which would remove most of the GKE cost. Pulling from Pub/Sub would need changing to push.
 
 Set budget alerts at $25, $50 and $100. Alerts warn you; they don't stop spending.
 
-Sources: [GKE](https://cloud.google.com/kubernetes-engine/pricing), [load balancing](https://cloud.google.com/load-balancing/pricing), [Spanner trial](https://docs.cloud.google.com/spanner/docs/free-trial-instance), [free tier](https://docs.cloud.google.com/free/docs/free-cloud-features), [Gemini](https://ai.google.dev/gemini-api/docs/pricing).
+Sources: [GKE](https://cloud.google.com/kubernetes-engine/pricing), [load balancing](https://cloud.google.com/load-balancing/pricing), [free tier](https://docs.cloud.google.com/free/docs/free-cloud-features), [Gemini](https://ai.google.dev/gemini-api/docs/pricing).
 
 ## 10. Risks to test first
 
@@ -292,4 +291,4 @@ Baaki promises to "check back on 9 Dec", but nothing tells the user when that da
 2. Pub/Sub delivers the same event twice. Walk me through what happens.
 3. A user marks an invoice paid while the AI is drafting a reminder. What stops the reminder appearing?
 4. How do you stop the AI from leaking one user's data to another?
-5. Why Spanner for 10K users, when Postgres would do?
+5. Why did you move from Spanner to Postgres, and what did it cost you?

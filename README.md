@@ -4,29 +4,33 @@ Java and Spring Boot backend for [Baaki](docs/PRODUCT.md), an agent that helps f
 
 ## Run locally
 
-You need Java 21, Docker Desktop and the Google Cloud CLI (`gcloud`).
+You need Java 21 and Docker Desktop.
 
-1. Start the Spanner emulator:
+1. Start Postgres. The first start also creates the tables from `db/schema.sql`:
 
    ```bash
    docker compose up -d
    ```
 
-2. Create the database and tables:
-
-   ```bash
-   ./scripts/local-db.sh
-   ```
-
-   The emulator keeps data in memory only. Run this again after every restart.
-
-3. Build and test:
+2. Build and test:
 
    ```bash
    ./mvnw verify
    ```
 
-To stop the emulator and delete its data, run `docker compose down`.
+3. Run the app on port 8080:
+
+   ```bash
+   ./mvnw -pl baaki-app spring-boot:run
+   ```
+
+To look at the data:
+
+```bash
+docker compose exec postgres psql -U baaki -d baaki
+```
+
+`docker compose stop` stops Postgres and keeps the data. After changing `db/schema.sql`, run `docker compose down -v` and start again. This deletes all local data.
 
 ## Docs
 

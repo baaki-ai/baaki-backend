@@ -7,14 +7,14 @@ Baaki is built the way a product team works: in two-week sprints of about 20 hou
 - **Core product first, AI second.** Accounts, clients, invoices, reminders and the claim pack work without AI, with template messages. AI then replaces the templates, which stay as the fallback.
 - **Backend sprint, then frontend sprint.** Each epic gets its API first, then its screens.
 - **Add infrastructure only when a feature needs it.** Pub/Sub, the worker and the Python AI service arrive with the first AI sprint.
-- **Local first.** Until we go live, everything runs on a laptop: the Spanner emulator and the Firebase Auth emulator, at no cost.
+- **Local first.** Until we go live, everything runs on a laptop: Postgres in Docker and the Firebase Auth emulator, at no cost.
 
 ## Sprints
 
 | Sprint | Weeks | Goal | Stories | You learn | Demo |
 |---|---|---|---|---|---|
 | **0. Setup** ✅ | — | Repos and a backend skeleton | E1, E2 | Organizations, Git, pull requests, Maven modules, health checks | Done |
-| **1. Accounts: backend** | 1–2 | The backend knows who you are | A1, A2, A3, A6, E3, E4 | Spanner, ID tokens, security filters, GitHub Actions | With `curl`: a new user gets an account, completes setup, and can't read anyone else's |
+| **1. Accounts: backend** | 1–2 | The backend knows who you are | A1, A2, A3, A6, E3, E4 | Postgres, ID tokens, security filters, GitHub Actions | With `curl`: a new user gets an account, completes setup, and can't read anyone else's |
 | **2. Accounts: frontend** | 3–4 | Sign in and set up from the browser | A1, A2, A3 screens | React, routing, Firebase sign-in, calling an API | Landing page → sign in → setup → empty workspace |
 | **3. Clients and invoices: backend** | 5–6 | Store clients and invoices safely | C1, C2, C3, I1, I2, I3, I5 | Module boundaries, validation, optimistic locking | With `curl`: add a client and an invoice, list them, mark one paid |
 | **4. Clients and invoices: frontend** | 7–8 | Manage them on screen | Add invoice, Records, Invoice, Clients | Forms, lists, error states | Add an invoice and find it in Records |
@@ -51,7 +51,7 @@ A task is done only when:
 
 ## Rules
 
-- The $300 credit and the Spanner trial both start in Sprint 8, not before. They last about 90 days, which covers Sprints 8–13.
+- The $300 credit starts in Sprint 8, not before. It lasts 90 days, which just covers Sprints 8–13.
 - Use made-up data until Sprint 9.
 - You do the hands-on work. Claude explains each step and reviews every pull request, and handles repeated chores such as branch cleanup.
 - Every lesson covers what, why, how, how to check it, and common mistakes.
