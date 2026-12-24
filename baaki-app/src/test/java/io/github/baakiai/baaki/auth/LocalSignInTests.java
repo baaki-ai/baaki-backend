@@ -18,10 +18,11 @@ class LocalSignInTests {
     @Autowired
     MockMvcTester mvc;
 
+
     @Test
     void acceptsAnEmulatorToken() {
-        // 404 means the token was accepted; the page itself doesn't exist yet
-        assertThat(mvc.get().uri("/api/v1/me").header("Authorization", TestTokens.valid())).hasStatus(404);
+        // 404 means the token was accepted; there is no such page
+        assertThat(mvc.get().uri("/api/v1/no-such-page").header("Authorization", TestTokens.valid())).hasStatus(404);
     }
 
     @Test
