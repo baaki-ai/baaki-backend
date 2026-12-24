@@ -24,6 +24,7 @@
 
     <modules>
         <module>baaki-common</module>
+        <module>baaki-account</module>
         <module>baaki-app</module>
     </modules>
 </project>
