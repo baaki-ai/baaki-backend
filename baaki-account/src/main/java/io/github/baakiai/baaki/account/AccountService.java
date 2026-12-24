@@ -1,5 +1,6 @@
 package io.github.baakiai.baaki.account;
 
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -17,5 +18,9 @@ public class AccountService {
             accounts.createIfMissing(firebaseUid, email, name);
             return accounts.findByFirebaseUid(firebaseUid).orElseThrow();
         });
+    }
+
+    Account saveSetup(UUID userId, SetupRequest setup) {
+        return accounts.saveSetup(userId, setup);
     }
 }

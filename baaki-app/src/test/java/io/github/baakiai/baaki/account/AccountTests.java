@@ -9,23 +9,12 @@ import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.MountableFile;
 
-/** Runs against a real Postgres in a temporary container. */
 @SpringBootTest
-@Testcontainers
+@Import(TestDatabase.class)
 class AccountTests {
-
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17")
-        .withCopyFileToContainer(
-            MountableFile.forHostPath("../db/schema.sql"), "/docker-entrypoint-initdb.d/schema.sql");
 
     @Autowired
     AccountService accounts;
