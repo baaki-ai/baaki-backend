@@ -31,6 +31,13 @@ class AccountTests {
     }
 
     @Test
+    void shortensAVeryLongGoogleName() {
+        Account account = accounts.findOrCreate("long-id", "long@example.com", "a".repeat(101));
+
+        assertThat(account.name()).isEqualTo("a".repeat(100));
+    }
+
+    @Test
     void findsTheSameAccountOnTheNextVisit() {
         Account first = accounts.findOrCreate("ravi-id", "ravi@example.com", "Ravi");
         Account second = accounts.findOrCreate("ravi-id", "ravi@example.com", "Ravi");
