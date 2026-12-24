@@ -1,7 +1,7 @@
 package io.github.baakiai.baaki.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static io.github.baakiai.baaki.account.TestUsers.signedInAs;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,7 +13,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -69,9 +68,5 @@ class SetupTests {
     private MvcTestResult put(String user, String json) {
         return mvc.put().uri("/api/v1/me").with(signedInAs(user))
             .contentType(MediaType.APPLICATION_JSON).content(json).exchange();
-    }
-
-    private static RequestPostProcessor signedInAs(String user) {
-        return jwt().jwt(token -> token.subject(user + "-id").claim("email", user + "@example.com"));
     }
 }

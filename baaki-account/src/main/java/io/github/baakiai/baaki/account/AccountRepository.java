@@ -29,7 +29,7 @@ class AccountRepository {
     void createIfMissing(String firebaseUid, String email, String name) {
         jdbc.sql("""
                         INSERT INTO app_user (user_id, firebase_uid, email, name)
-                        VALUES (:userId, :firebaseUid, :email, :name)
+                        VALUES (:userId, :firebaseUid, :email, left(:name, 100))
                         ON CONFLICT (firebase_uid) DO NOTHING
                         """)
             .param("userId", UUID.randomUUID())
