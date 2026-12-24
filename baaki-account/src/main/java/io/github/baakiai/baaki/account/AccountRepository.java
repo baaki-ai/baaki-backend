@@ -38,4 +38,19 @@ class AccountRepository {
             .param("name", name)
             .update();
     }
+
+    Account saveSetup(UUID userId, SetupRequest setup) {
+        return jdbc.sql("""
+                        UPDATE app_user
+                        SET name = :name, sign_off = :signOff, tone = :tone, updated_at = now()
+                        WHERE user_id = :userId
+                        RETURNING user_id, email, name, sign_off, tone
+                        """)
+            .param("name", setup.name())
+            .param("signOff", setup.signOff())
+            .param("tone", setup.tone())
+            .param("userId", userId)
+            .query(Account.class)
+            .single();
+    }
 }
