@@ -25,6 +25,15 @@
     <modules>
         <module>baaki-common</module>
         <module>baaki-account</module>
+        <module>baaki-invoice</module>
         <module>baaki-app</module>
     </modules>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+    </dependencies>
 </project>

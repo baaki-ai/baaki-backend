@@ -62,7 +62,9 @@ baaki-backend/                 baaki-agents/
   loadtest/  docs/               tests/
 ```
 
-Module rules: `common` depends on nothing. `account` and `invoice` may use `common`. `followup` (replies, suggestions, claim pack) may use `account` and `invoice`. `app` wires them together. Maven blocks anything else.
+Module rules: `common` depends on nothing. `account` may use `common`. `invoice` may use `common` and `account`, because every client and invoice belongs to an account. `followup` (replies, suggestions, claim pack) may use `account` and `invoice`. `app` wires them together. Maven blocks anything else.
+
+Inside a module, each feature has its own package, such as `client`, holding its controller, service and repository together. Repositories are never `public`, so other packages must go through the service. We add an interface only when something has a second implementation.
 
 **Keeping the repos in step**
 - The backend publishes its API definition (OpenAPI), and the frontend generates its types from it.
@@ -94,7 +96,7 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 | Table | Key fields |
 |---|---|
 | `app_user` | firebase_uid, name, work, sign_off, default_tone, udyam_number |
-| `client` | user_id, name, contact_name, tone |
+| `client` | user_id, name, contact (email or phone), tone |
 | `invoice` | user_id, client_id, work, amount_paise, due_date, status, next_action, next_action_at, **version** |
 | `payment` | user_id, invoice_id, amount_paise, paid_on |
 | `document` | user_id, invoice_id, kind (invoice or proof), storage_path |

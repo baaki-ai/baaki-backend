@@ -46,6 +46,19 @@ docker compose exec postgres psql -U baaki -d baaki
 
 `docker compose stop` stops Postgres and keeps the data. `docker compose down -v` deletes all local data.
 
+## Logs and errors
+
+| Level | When | Example |
+|---|---|---|
+| `ERROR` | Our fault, someone must look. Includes the stack trace | A query fails |
+| `WARN` | Unusual, but handled | A retry was needed |
+| `INFO` | Something changed | A client was added |
+| `DEBUG` | Useful only while investigating | A request was refused |
+
+Log IDs only, never names, contacts, amounts or tokens. `ApiExceptionHandler` turns every exception into the same reply format, so controllers don't catch exceptions themselves.
+
+To see `DEBUG` lines, add the VM option `-Dlogging.level.io.github.baakiai=debug`.
+
 ## Change the database
 
 Flyway creates and updates the tables when the app starts. It runs each file in `baaki-app/src/main/resources/db/migration` once, in order.
