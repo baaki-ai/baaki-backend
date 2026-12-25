@@ -32,7 +32,7 @@ class ClientController {
     }
 
     @GetMapping
-    List<Client> list(@AuthenticationPrincipal Jwt token) {
+    List<ClientSummary> list(@AuthenticationPrincipal Jwt token) {
         return clients.findAll(accounts.findOrCreate(token).userId());
     }
 

@@ -27,15 +27,19 @@ class ClientRepository {
             .single();
     }
 
-    List<Client> findAll(UUID userId) {
+    /** LEFT JOIN keeps clients who owe nothing. */
+    List<ClientSummary> findAll(UUID userId) {
         return jdbc.sql("""
-                        SELECT client_id, name, contact, tone
-                        FROM client
-                        WHERE user_id = :userId
-                        ORDER BY lower(name), client_id
+                        SELECT c.client_id, c.name, c.contact, c.tone, coalesce(sum(i.amount_paise), 0) AS unpaid_paise
+                        FROM client c
+                        LEFT JOIN invoice i
+                          ON i.user_id = c.user_id AND i.client_id = c.client_id AND i.status = 'UNPAID'
+                        WHERE c.user_id = :userId
+                        GROUP BY c.user_id, c.client_id
+                        ORDER BY lower(c.name), c.client_id
                         """)
             .param("userId", userId)
-            .query(Client.class)
+            .query(ClientSummary.class)
             .list();
     }
 

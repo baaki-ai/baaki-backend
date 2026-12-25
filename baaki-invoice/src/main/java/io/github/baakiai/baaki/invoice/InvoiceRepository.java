@@ -1,5 +1,6 @@
 package io.github.baakiai.baaki.invoice;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,23 @@ class InvoiceRepository {
             .param("dueDate", invoice.dueDate())
             .query(Invoice.class)
             .optional();
+    }
+
+    /** Newest first. Without a status, returns both paid and unpaid. */
+    List<InvoiceSummary> findAll(UUID userId, Optional<InvoiceStatus> status) {
+        return jdbc.sql("""
+                        SELECT i.invoice_id, i.client_id, c.name AS client_name,
+                               i.work, i.amount_paise, i.due_date, i.status
+                        FROM invoice i
+                        JOIN client c ON c.user_id = i.user_id AND c.client_id = i.client_id
+                        WHERE i.user_id = :userId
+                          AND (CAST(:status AS varchar) IS NULL OR i.status = :status)
+                        ORDER BY i.created_at DESC, i.invoice_id
+                        """)
+            .param("userId", userId)
+            .param("status", status.map(InvoiceStatus::name).orElse(null))
+            .query(InvoiceSummary.class)
+            .list();
     }
 
     Invoice findByRequestKey(UUID userId, UUID requestKey) {
