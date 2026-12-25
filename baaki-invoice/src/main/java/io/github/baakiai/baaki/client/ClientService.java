@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-class ClientService {
+public class ClientService {
 
     private final ClientRepository clients;
 
@@ -24,10 +24,21 @@ class ClientService {
         return clients.findAll(userId);
     }
 
+    /** Throws if the client doesn't exist or belongs to someone else. */
+    public void checkExists(UUID userId, UUID clientId) {
+        if (!clients.exists(userId, clientId)) {
+            throw notFound();
+        }
+    }
+
     Client change(UUID userId, UUID clientId, ClientChange change) {
         Client client = clients.setTone(userId, clientId, change.tone())
-            .orElseThrow(() -> new NotFoundException("Client not found"));
+            .orElseThrow(ClientService::notFound);
         log.info("Client tone changed: userId={}, clientId={}", userId, clientId);
         return client;
+    }
+
+    private static NotFoundException notFound() {
+        return new NotFoundException("Client not found");
     }
 }

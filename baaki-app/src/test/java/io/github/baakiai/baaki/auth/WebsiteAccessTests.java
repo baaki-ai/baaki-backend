@@ -39,7 +39,7 @@ class WebsiteAccessTests {
         return mvc.options().uri("/api/v1/me")
             .header("Origin", website)
             .header("Access-Control-Request-Method", method)
-            .header("Access-Control-Request-Headers", "authorization, content-type")
+            .header("Access-Control-Request-Headers", "authorization, content-type, idempotency-key")
             .exchange();
     }
 }
