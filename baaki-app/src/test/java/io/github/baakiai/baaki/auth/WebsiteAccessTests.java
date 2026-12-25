@@ -23,7 +23,7 @@ class WebsiteAccessTests {
     MockMvcTester mvc;
 
     @ParameterizedTest
-    @ValueSource(strings = {"GET", "POST", "PUT"})
+    @ValueSource(strings = {"GET", "POST", "PUT", "PATCH"})
     void allowsOurWebsite(String method) {
         assertThat(askPermission("https://baaki.example", method)).hasStatus(200)
             .hasHeader("Access-Control-Allow-Origin", "https://baaki.example");

@@ -35,7 +35,7 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource(@Value("${baaki.website-url}") String websiteUrl) {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(List.of(websiteUrl));
-        cors.setAllowedMethods(List.of("GET", "POST", "PUT"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         cors.setMaxAge(Duration.ofHours(1));
 
