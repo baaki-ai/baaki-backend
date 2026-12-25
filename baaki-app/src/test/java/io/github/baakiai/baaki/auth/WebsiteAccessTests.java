@@ -2,15 +2,18 @@ package io.github.baakiai.baaki.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.baakiai.baaki.TestDatabase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Browsers ask permission with an OPTIONS request before calling the API from another address. */
 @SpringBootTest(properties = "baaki.website-url=https://baaki.example")
+@Import(TestDatabase.class)
 @AutoConfigureMockMvc
 class WebsiteAccessTests {
 

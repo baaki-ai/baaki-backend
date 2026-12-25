@@ -2,6 +2,7 @@ package io.github.baakiai.baaki.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.baakiai.baaki.TestDatabase;
 import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.Callable;

@@ -48,7 +48,7 @@ All live in the GitHub organization `baaki-ai` (name availability to be checked)
 | Repo | Contents | Runs on |
 |---|---|---|
 | `baaki-frontend` | React, TypeScript, Vite | Firebase Hosting |
-| `baaki-backend` | Java, Spring Boot, database schema, load tests, product docs | GKE: `api` and `worker` |
+| `baaki-backend` | Java, Spring Boot, database migrations, load tests, product docs | GKE: `api` and `worker` |
 | `baaki-agents` | Python 3.12, ADK, FastAPI, prompts, evaluations | GKE: `ai` |
 | `baaki-kubernetes` | Kustomize files and the deploy pipeline | Controls what runs on GKE |
 
@@ -59,7 +59,7 @@ baaki-backend/                 baaki-agents/
   baaki-invoice/                 app/extract/     invoice reader
   baaki-followup/                app/api/         FastAPI endpoints
   baaki-app/                     evals/           labelled replies
-  db/  loadtest/  docs/          tests/
+  loadtest/  docs/               tests/
 ```
 
 Module rules: `common` depends on nothing. `account` and `invoice` may use `common`. `followup` (replies, suggestions, claim pack) may use `account` and `invoice`. `app` wires them together. Maven blocks anything else.
