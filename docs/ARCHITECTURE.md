@@ -97,7 +97,7 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 |---|---|
 | `app_user` | firebase_uid, name, work, sign_off, default_tone, udyam_number |
 | `client` | user_id, name, contact (email or phone), tone |
-| `invoice` | user_id, client_id, request_key (unique per user), work, amount_paise, due_date, status, next_action, next_action_at, **version** |
+| `invoice` | user_id, client_id, request_key (unique per user), work, amount_paise, due_date, status, paid_on, next_action, next_action_at, **version** |
 | `payment` | user_id, invoice_id, amount_paise, paid_on |
 | `document` | user_id, invoice_id, kind (invoice or proof), storage_path |
 | `message` | user_id, invoice_id, direction, body, tone, sent_at |

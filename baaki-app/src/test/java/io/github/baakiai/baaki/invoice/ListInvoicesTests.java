@@ -106,7 +106,7 @@ class ListInvoicesTests {
     }
 
     private void markPaid(String invoiceId) {
-        jdbc.sql("UPDATE invoice SET status = 'PAID' WHERE invoice_id = :id")
+        jdbc.sql("UPDATE invoice SET status = 'PAID', paid_on = '2027-01-15' WHERE invoice_id = :id")
             .param("id", UUID.fromString(invoiceId)).update();
     }
 }

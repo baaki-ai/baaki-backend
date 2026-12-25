@@ -1,5 +1,6 @@
 package io.github.baakiai.baaki.invoice;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,7 +14,7 @@ class InvoiceRepository {
 
     private static final String SELECT_SUMMARY = """
                         SELECT i.invoice_id, i.client_id, c.name AS client_name,
-                               i.work, i.amount_paise, i.due_date, i.status, i.version
+                               i.work, i.amount_paise, i.due_date, i.status, i.paid_on, i.version
                         FROM invoice i
                         JOIN client c ON c.user_id = i.user_id AND c.client_id = i.client_id
                         """;
@@ -61,6 +62,21 @@ class InvoiceRepository {
             .param("invoiceId", invoiceId)
             .query(InvoiceSummary.class)
             .optional();
+    }
+
+    /** Changes nothing and returns false if the invoice is no longer at this version. */
+    boolean changeStatus(UUID userId, UUID invoiceId, int version, InvoiceStatus status, LocalDate paidOn) {
+        return jdbc.sql("""
+                        UPDATE invoice
+                        SET status = :status, paid_on = :paidOn, version = version + 1, updated_at = now()
+                        WHERE user_id = :userId AND invoice_id = :invoiceId AND version = :version
+                        """)
+            .param("status", status.name())
+            .param("paidOn", paidOn)
+            .param("userId", userId)
+            .param("invoiceId", invoiceId)
+            .param("version", version)
+            .update() == 1;
     }
 
     Invoice findByRequestKey(UUID userId, UUID requestKey) {
