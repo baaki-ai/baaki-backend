@@ -34,9 +34,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler
     ResponseEntity<Object> handleNotFound(NotFoundException e, WebRequest request) {
-        HttpStatus status = HttpStatus.NOT_FOUND;
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, e.getMessage());
-        return handleExceptionInternal(e, problem, new HttpHeaders(), status, request);
+        return refuse(e, HttpStatus.NOT_FOUND, request);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> handleConflict(ConflictException e, WebRequest request) {
+        return refuse(e, HttpStatus.CONFLICT, request);
     }
 
     /** Anything we didn't expect. The details go to the log, never to the caller. */
@@ -44,6 +47,12 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<Object> handleUnexpected(Exception e, WebRequest request) {
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Something went wrong on our side");
+        return handleExceptionInternal(e, problem, new HttpHeaders(), status, request);
+    }
+
+    /** Only for our own exceptions, whose messages are written for the caller. */
+    private ResponseEntity<Object> refuse(RuntimeException e, HttpStatus status, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, e.getMessage());
         return handleExceptionInternal(e, problem, new HttpHeaders(), status, request);
     }
 

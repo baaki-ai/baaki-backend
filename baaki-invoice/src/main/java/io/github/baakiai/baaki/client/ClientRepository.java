@@ -39,6 +39,14 @@ class ClientRepository {
             .list();
     }
 
+    boolean exists(UUID userId, UUID clientId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM client WHERE user_id = :userId AND client_id = :clientId)")
+            .param("userId", userId)
+            .param("clientId", clientId)
+            .query(Boolean.class)
+            .single();
+    }
+
     /** Finds nothing if the client belongs to someone else. */
     Optional<Client> setTone(UUID userId, UUID clientId, String tone) {
         return jdbc.sql("""
