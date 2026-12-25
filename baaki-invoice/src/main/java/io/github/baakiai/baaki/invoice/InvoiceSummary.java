@@ -12,5 +12,6 @@ record InvoiceSummary(
         long amountPaise,
         LocalDate dueDate,
         InvoiceStatus status,
+        LocalDate paidOn,
         int version) {
 }

@@ -3,6 +3,9 @@ package io.github.baakiai.baaki.invoice;
 import io.github.baakiai.baaki.client.ClientService;
 import io.github.baakiai.baaki.common.error.ConflictException;
 import io.github.baakiai.baaki.common.error.NotFoundException;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,9 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 class InvoiceService {
 
+    private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
+
     private final ClientService clients;
     private final InvoiceRepository invoices;
     private final TimelineRepository timeline;
+    private final Clock clock;
 
     /** Saves the invoice and its first history line together. A repeated request returns the first one's invoice. */
     @Transactional
@@ -40,9 +46,30 @@ class InvoiceService {
     }
 
     InvoiceDetails find(UUID userId, UUID invoiceId) {
-        InvoiceSummary invoice = invoices.findById(userId, invoiceId)
+        return new InvoiceDetails(findSummary(userId, invoiceId), timeline.findAll(userId, invoiceId));
+    }
+
+    /** Marks an invoice as paid, or undoes it. Setting the status it already has changes nothing. */
+    @Transactional
+    InvoiceDetails changeStatus(UUID userId, UUID invoiceId, StatusChange change) {
+        InvoiceSummary current = findSummary(userId, invoiceId);
+        if (current.version() == change.version() && current.status() == change.status()) {
+            return find(userId, invoiceId);
+        }
+
+        boolean paid = change.status() == InvoiceStatus.PAID;
+        LocalDate paidOn = paid ? LocalDate.ofInstant(clock.instant(), INDIA) : null;
+        if (!invoices.changeStatus(userId, invoiceId, change.version(), change.status(), paidOn)) {
+            throw new ConflictException("This invoice has changed. Please reload it and try again");
+        }
+        timeline.add(userId, invoiceId, paid ? EventType.PAID : EventType.REOPENED);
+        log.info("Invoice status changed: userId={}, invoiceId={}, status={}", userId, invoiceId, change.status());
+        return find(userId, invoiceId);
+    }
+
+    private InvoiceSummary findSummary(UUID userId, UUID invoiceId) {
+        return invoices.findById(userId, invoiceId)
             .orElseThrow(() -> new NotFoundException("Invoice not found"));
-        return new InvoiceDetails(invoice, timeline.findAll(userId, invoiceId));
     }
 
     private Invoice findRepeated(UUID userId, UUID requestKey, NewInvoice newInvoice) {
