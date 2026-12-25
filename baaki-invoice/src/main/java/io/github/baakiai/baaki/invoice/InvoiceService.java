@@ -2,6 +2,7 @@ package io.github.baakiai.baaki.invoice;
 
 import io.github.baakiai.baaki.client.ClientService;
 import io.github.baakiai.baaki.common.error.ConflictException;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,10 @@ class InvoiceService {
         timeline.add(userId, invoice.invoiceId(), EventType.CREATED);
         log.info("Invoice added: userId={}, invoiceId={}", userId, invoice.invoiceId());
         return invoice;
+    }
+
+    List<InvoiceSummary> findAll(UUID userId, Optional<InvoiceStatus> status) {
+        return invoices.findAll(userId, status);
     }
 
     private Invoice findRepeated(UUID userId, UUID requestKey, NewInvoice newInvoice) {

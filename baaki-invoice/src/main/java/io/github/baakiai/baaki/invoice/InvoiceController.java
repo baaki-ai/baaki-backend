@@ -2,15 +2,19 @@ package io.github.baakiai.baaki.invoice;
 
 import io.github.baakiai.baaki.account.AccountService;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -29,5 +33,10 @@ class InvoiceController {
         @RequestHeader("Idempotency-Key") UUID requestKey,
         @Valid @RequestBody NewInvoice invoice) {
         return invoices.add(accounts.findOrCreate(token).userId(), requestKey, invoice);
+    }
+
+    @GetMapping
+    List<InvoiceSummary> list(@AuthenticationPrincipal Jwt token, @RequestParam Optional<InvoiceStatus> status) {
+        return invoices.findAll(accounts.findOrCreate(token).userId(), status);
     }
 }
