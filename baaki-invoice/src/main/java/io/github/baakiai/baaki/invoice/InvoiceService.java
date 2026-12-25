@@ -2,6 +2,7 @@ package io.github.baakiai.baaki.invoice;
 
 import io.github.baakiai.baaki.client.ClientService;
 import io.github.baakiai.baaki.common.error.ConflictException;
+import io.github.baakiai.baaki.common.error.NotFoundException;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,6 +37,12 @@ class InvoiceService {
 
     List<InvoiceSummary> findAll(UUID userId, Optional<InvoiceStatus> status) {
         return invoices.findAll(userId, status);
+    }
+
+    InvoiceDetails find(UUID userId, UUID invoiceId) {
+        InvoiceSummary invoice = invoices.findById(userId, invoiceId)
+            .orElseThrow(() -> new NotFoundException("Invoice not found"));
+        return new InvoiceDetails(invoice, timeline.findAll(userId, invoiceId));
     }
 
     private Invoice findRepeated(UUID userId, UUID requestKey, NewInvoice newInvoice) {
