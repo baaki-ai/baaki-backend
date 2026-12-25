@@ -3,7 +3,7 @@ package io.github.baakiai.baaki.invoice;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** One line in the list of invoices. */
+/** An invoice with its client's name. */
 record InvoiceSummary(
         UUID invoiceId,
         UUID clientId,
@@ -11,5 +11,6 @@ record InvoiceSummary(
         String work,
         long amountPaise,
         LocalDate dueDate,
-        InvoiceStatus status) {
+        InvoiceStatus status,
+        int version) {
 }

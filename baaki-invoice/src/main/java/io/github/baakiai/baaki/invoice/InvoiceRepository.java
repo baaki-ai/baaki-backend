@@ -11,6 +11,13 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 class InvoiceRepository {
 
+    private static final String SELECT_SUMMARY = """
+                        SELECT i.invoice_id, i.client_id, c.name AS client_name,
+                               i.work, i.amount_paise, i.due_date, i.status, i.version
+                        FROM invoice i
+                        JOIN client c ON c.user_id = i.user_id AND c.client_id = i.client_id
+                        """;
+
     private final JdbcClient jdbc;
 
     /** Returns nothing if this request was already saved, even when both arrive at the same moment. */
@@ -34,11 +41,7 @@ class InvoiceRepository {
 
     /** Newest first. Without a status, returns both paid and unpaid. */
     List<InvoiceSummary> findAll(UUID userId, Optional<InvoiceStatus> status) {
-        return jdbc.sql("""
-                        SELECT i.invoice_id, i.client_id, c.name AS client_name,
-                               i.work, i.amount_paise, i.due_date, i.status
-                        FROM invoice i
-                        JOIN client c ON c.user_id = i.user_id AND c.client_id = i.client_id
+        return jdbc.sql(SELECT_SUMMARY + """
                         WHERE i.user_id = :userId
                           AND (CAST(:status AS varchar) IS NULL OR i.status = :status)
                         ORDER BY i.created_at DESC, i.invoice_id
@@ -47,6 +50,17 @@ class InvoiceRepository {
             .param("status", status.map(InvoiceStatus::name).orElse(null))
             .query(InvoiceSummary.class)
             .list();
+    }
+
+    /** Finds nothing if the invoice belongs to someone else. */
+    Optional<InvoiceSummary> findById(UUID userId, UUID invoiceId) {
+        return jdbc.sql(SELECT_SUMMARY + """
+                        WHERE i.user_id = :userId AND i.invoice_id = :invoiceId
+                        """)
+            .param("userId", userId)
+            .param("invoiceId", invoiceId)
+            .query(InvoiceSummary.class)
+            .optional();
     }
 
     Invoice findByRequestKey(UUID userId, UUID requestKey) {
