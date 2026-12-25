@@ -1,7 +1,7 @@
 package io.github.baakiai.baaki.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static io.github.baakiai.baaki.account.TestUsers.signedInAs;
+import static io.github.baakiai.baaki.TestUsers.signedInAs;
 
 import io.github.baakiai.baaki.TestDatabase;
 import org.junit.jupiter.api.Test;

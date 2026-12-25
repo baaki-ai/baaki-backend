@@ -2,17 +2,15 @@ package io.github.baakiai.baaki.account;
 
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
+@RequiredArgsConstructor
 class AccountRepository {
 
     private final JdbcClient jdbc;
-
-    AccountRepository(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
 
     Optional<Account> findByFirebaseUid(String firebaseUid) {
         return jdbc.sql("""
@@ -25,9 +23,9 @@ class AccountRepository {
             .optional();
     }
 
-    /** Does nothing if the account already exists, so two requests at once can't create two. */
-    void createIfMissing(String firebaseUid, String email, String name) {
-        jdbc.sql("""
+    /** Returns false if the account already exists, so two requests at once can't create two. */
+    boolean createIfMissing(String firebaseUid, String email, String name) {
+        return jdbc.sql("""
                         INSERT INTO app_user (user_id, firebase_uid, email, name)
                         VALUES (:userId, :firebaseUid, :email, left(:name, 100))
                         ON CONFLICT (firebase_uid) DO NOTHING
@@ -36,7 +34,7 @@ class AccountRepository {
             .param("firebaseUid", firebaseUid)
             .param("email", email)
             .param("name", name)
-            .update();
+            .update() == 1;
     }
 
     Account saveSetup(UUID userId, SetupRequest setup) {
