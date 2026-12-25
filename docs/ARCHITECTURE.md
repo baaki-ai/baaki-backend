@@ -132,7 +132,7 @@ All paths start with `/api/v1` and need a signed-in user. The sample workspace r
 | `POST /invoices/{id}/payments` | Record a full or part payment |
 | `POST /proposals/{id}/accept` and `/dismiss` | Choose a suggested step |
 | `GET /jobs/{id}` | Check background work |
-| `GET, PATCH /clients` | Payment habits and tone |
+| `GET, POST /clients`, `PATCH /clients/{id}` | Payment habits and tone |
 | `GET /invoices/{id}/claim-pack` | Checklist and files |
 | `POST /chat` | Ask Baaki, streamed |
 

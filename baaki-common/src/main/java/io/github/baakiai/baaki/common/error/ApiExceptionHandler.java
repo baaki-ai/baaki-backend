@@ -32,6 +32,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return handleExceptionInternal(e, problem, headers, status, request);
     }
 
+    @ExceptionHandler
+    ResponseEntity<Object> handleNotFound(NotFoundException e, WebRequest request) {
+        HttpStatus status = HttpStatus.NOT_FOUND;
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, e.getMessage());
+        return handleExceptionInternal(e, problem, new HttpHeaders(), status, request);
+    }
+
     /** Anything we didn't expect. The details go to the log, never to the caller. */
     @ExceptionHandler
     ResponseEntity<Object> handleUnexpected(Exception e, WebRequest request) {

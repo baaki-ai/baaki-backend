@@ -1,6 +1,7 @@
 package io.github.baakiai.baaki.client;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -36,5 +37,20 @@ class ClientRepository {
             .param("userId", userId)
             .query(Client.class)
             .list();
+    }
+
+    /** Finds nothing if the client belongs to someone else. */
+    Optional<Client> setTone(UUID userId, UUID clientId, String tone) {
+        return jdbc.sql("""
+                        UPDATE client
+                        SET tone = :tone, updated_at = now()
+                        WHERE user_id = :userId AND client_id = :clientId
+                        RETURNING client_id, name, contact, tone
+                        """)
+            .param("tone", tone)
+            .param("userId", userId)
+            .param("clientId", clientId)
+            .query(Client.class)
+            .optional();
     }
 }

@@ -3,11 +3,14 @@ package io.github.baakiai.baaki.client;
 import io.github.baakiai.baaki.account.AccountService;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,5 +34,11 @@ class ClientController {
     @GetMapping
     List<Client> list(@AuthenticationPrincipal Jwt token) {
         return clients.findAll(accounts.findOrCreate(token).userId());
+    }
+
+    @PatchMapping("/{clientId}")
+    Client change(
+        @AuthenticationPrincipal Jwt token, @PathVariable UUID clientId, @Valid @RequestBody ClientChange change) {
+        return clients.change(accounts.findOrCreate(token).userId(), clientId, change);
     }
 }
