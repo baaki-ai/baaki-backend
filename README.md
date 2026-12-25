@@ -6,7 +6,7 @@ Java and Spring Boot backend for [Baaki](docs/PRODUCT.md), an agent that helps f
 
 You need Java 21, Docker Desktop and Node 22 or newer.
 
-1. Start Postgres. The first start also creates the tables from `db/schema.sql`:
+1. Start Postgres:
 
    ```bash
    docker compose up -d
@@ -44,7 +44,13 @@ To look at the data:
 docker compose exec postgres psql -U baaki -d baaki
 ```
 
-`docker compose stop` stops Postgres and keeps the data. After changing `db/schema.sql`, run `docker compose down -v` and start again. This deletes all local data.
+`docker compose stop` stops Postgres and keeps the data. `docker compose down -v` deletes all local data.
+
+## Change the database
+
+Flyway creates and updates the tables when the app starts. It runs each file in `baaki-app/src/main/resources/db/migration` once, in order.
+
+To change a table, add a new file with the next number, such as `V2__create_client.sql`. Never edit a file that is already on `main`: databases that have run it would refuse to start the app.
 
 ## Docs
 
