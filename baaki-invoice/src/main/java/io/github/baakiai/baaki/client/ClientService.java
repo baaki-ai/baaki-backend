@@ -38,6 +38,13 @@ public class ClientService {
         return client;
     }
 
+    Client changeContact(UUID userId, UUID clientId, ContactChange change) {
+        Client client = clients.setContact(userId, clientId, change)
+            .orElseThrow(ClientService::notFound);
+        log.info("Client contact changed: userId={}, clientId={}", userId, clientId);
+        return client;
+    }
+
     private static NotFoundException notFound() {
         return new NotFoundException("Client not found");
     }

@@ -15,13 +15,14 @@ class ClientRepository {
 
     Client add(UUID userId, NewClient client) {
         return jdbc.sql("""
-                        INSERT INTO client (user_id, client_id, name, contact)
-                        VALUES (:userId, :clientId, :name, :contact)
-                        RETURNING client_id, name, contact, tone
+                        INSERT INTO client (user_id, client_id, name, contact_person, contact)
+                        VALUES (:userId, :clientId, :name, :contactPerson, :contact)
+                        RETURNING client_id, name, contact_person, contact, tone
                         """)
             .param("userId", userId)
             .param("clientId", UUID.randomUUID())
             .param("name", client.name())
+            .param("contactPerson", client.contactPerson())
             .param("contact", client.contact())
             .query(Client.class)
             .single();
@@ -30,7 +31,8 @@ class ClientRepository {
     /** LEFT JOIN keeps clients who owe nothing. */
     List<ClientSummary> findAll(UUID userId) {
         return jdbc.sql("""
-                        SELECT c.client_id, c.name, c.contact, c.tone, coalesce(sum(i.amount_paise), 0) AS unpaid_paise
+                        SELECT c.client_id, c.name, c.contact_person, c.contact, c.tone,
+                               coalesce(sum(i.amount_paise), 0) AS unpaid_paise
                         FROM client c
                         LEFT JOIN invoice i
                           ON i.user_id = c.user_id AND i.client_id = c.client_id AND i.status = 'UNPAID'
@@ -57,9 +59,25 @@ class ClientRepository {
                         UPDATE client
                         SET tone = :tone, updated_at = now()
                         WHERE user_id = :userId AND client_id = :clientId
-                        RETURNING client_id, name, contact, tone
+                        RETURNING client_id, name, contact_person, contact, tone
                         """)
             .param("tone", tone)
+            .param("userId", userId)
+            .param("clientId", clientId)
+            .query(Client.class)
+            .optional();
+    }
+
+    /** Finds nothing if the client belongs to someone else. */
+    Optional<Client> setContact(UUID userId, UUID clientId, ContactChange change) {
+        return jdbc.sql("""
+                        UPDATE client
+                        SET contact_person = :contactPerson, contact = :contact, updated_at = now()
+                        WHERE user_id = :userId AND client_id = :clientId
+                        RETURNING client_id, name, contact_person, contact, tone
+                        """)
+            .param("contactPerson", change.contactPerson())
+            .param("contact", change.contact())
             .param("userId", userId)
             .param("clientId", clientId)
             .query(Client.class)
