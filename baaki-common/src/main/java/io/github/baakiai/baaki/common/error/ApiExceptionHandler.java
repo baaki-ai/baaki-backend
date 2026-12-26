@@ -27,9 +27,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         e.getBindingResult().getFieldErrors()
             .forEach(error -> errors.putIfAbsent(error.getField(), error.getDefaultMessage()));
 
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Some fields are not valid");
-        problem.setProperty("errors", errors);
-        return handleExceptionInternal(e, problem, headers, status, request);
+        return refuseFields(e, errors, headers, status, request);
+    }
+
+    @ExceptionHandler
+    ResponseEntity<Object> handleInvalidField(InvalidFieldException e, WebRequest request) {
+        return refuseFields(
+            e, Map.of(e.getField(), e.getMessage()), new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
     }
 
     @ExceptionHandler
@@ -48,6 +52,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Something went wrong on our side");
         return handleExceptionInternal(e, problem, new HttpHeaders(), status, request);
+    }
+
+    private ResponseEntity<Object> refuseFields(
+        Exception e, Map<String, String> errors, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, "Some fields are not valid");
+        problem.setProperty("errors", errors);
+        return handleExceptionInternal(e, problem, headers, status, request);
     }
 
     /** Only for our own exceptions, whose messages are written for the caller. */

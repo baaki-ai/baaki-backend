@@ -116,7 +116,7 @@ class SentMessageTests {
 
     @Test
     void savesNothingIfTheInvoiceCannotBeUpdated() {
-        doThrow(new IllegalStateException("update failed")).when(invoices).recordReminder(any(), any());
+        doThrow(new IllegalStateException("update failed")).when(invoices).recordFollowUp(any(), any(), any(), any());
 
         assertThat(send("m-asha", website, UUID.randomUUID(), REMINDER)).hasStatus(500);
 

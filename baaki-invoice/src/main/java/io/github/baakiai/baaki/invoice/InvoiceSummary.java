@@ -15,4 +15,10 @@ public record InvoiceSummary(
         LocalDate paidOn,
         LocalDate nextCheckOn,
         int version) {
+
+    /** The given day, or the first late day if that comes later. Nobody should be chased before the money is due. */
+    public LocalDate notBeforeLate(LocalDate day) {
+        LocalDate firstLateDay = dueDate.plusDays(1);
+        return day.isAfter(firstLateDay) ? day : firstLateDay;
+    }
 }

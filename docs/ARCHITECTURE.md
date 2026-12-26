@@ -101,6 +101,7 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 | `payment` | user_id, invoice_id, amount_paise, paid_on |
 | `document` | user_id, invoice_id, kind (invoice or proof), storage_path |
 | `message` | user_id, invoice_id, request_key (unique per user), tone, body, sent_at (append-only) |
+| `reply` | user_id, invoice_id, request_key (unique per user), type, body, promised_on, added_at (append-only) |
 | `proposal` | user_id, invoice_id, invoice_version, kind, payload (JSON), status |
 | `timeline_event` | user_id, invoice_id, type, details, created_at (append-only) |
 | `agent_job` | user_id, event_id (unique), type, status, lease_until, attempts, error |
@@ -127,7 +128,7 @@ All paths start with `/api/v1` and need a signed-in user. The sample workspace r
 | `GET, POST /invoices`, `GET, PATCH /invoices/{id}` | Records |
 | `POST /uploads` | Signed link for a PDF or image, up to 5 MB |
 | `POST /invoices/extract` | Read an uploaded invoice. Returns `202` and a job ID |
-| `POST /invoices/{id}/replies` | Add a client's reply. Returns `202` and a job ID |
+| `POST /invoices/{id}/replies` | Add a client's reply and what it means. With AI, returns `202` and a job ID instead |
 | `GET /invoices/{id}/drafts` | A ready message in all three tones |
 | `POST /invoices/{id}/messages` | Record that the user sent a message |
 | `POST /invoices/{id}/payments` | Record a full or part payment |
