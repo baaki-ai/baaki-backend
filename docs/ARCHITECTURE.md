@@ -96,7 +96,7 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 | Table | Key fields |
 |---|---|
 | `app_user` | firebase_uid, name, work, sign_off, default_tone, udyam_number |
-| `client` | user_id, name, contact (email or phone), tone |
+| `client` | user_id, name, contact_person, contact (email or phone), tone |
 | `invoice` | user_id, client_id, request_key (unique per user), work, amount_paise, due_date, status, paid_on, next_action, next_action_at, **version** |
 | `payment` | user_id, invoice_id, amount_paise, paid_on |
 | `document` | user_id, invoice_id, kind (invoice or proof), storage_path |
@@ -132,7 +132,7 @@ All paths start with `/api/v1` and need a signed-in user. The sample workspace r
 | `POST /invoices/{id}/payments` | Record a full or part payment |
 | `POST /proposals/{id}/accept` and `/dismiss` | Choose a suggested step |
 | `GET /jobs/{id}` | Check background work |
-| `GET, POST /clients`, `PATCH /clients/{id}` | Payment habits and tone |
+| `GET, POST /clients`, `PATCH /clients/{id}`, `PUT /clients/{id}/contact` | Payment habits, tone and contact |
 | `GET /invoices/{id}/claim-pack` | Checklist and files |
 | `POST /chat` | Ask Baaki, streamed |
 

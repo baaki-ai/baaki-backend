@@ -39,6 +39,13 @@ class ClientTests {
     }
 
     @Test
+    void savesWhoToGreet() {
+        assertThat(post("c-isha", "{\"name\": \"Bluepeak\", \"contactPerson\": \"Rohan\"}")).hasStatus(201);
+
+        assertThat(list("c-isha")).bodyJson().extractingPath("$[0].contactPerson").isEqualTo("Rohan");
+    }
+
+    @Test
     void listsClientsByName() {
         add("c-meera", "Zenith", "z@example.com");
         add("c-meera", "acme", "a@example.com");
