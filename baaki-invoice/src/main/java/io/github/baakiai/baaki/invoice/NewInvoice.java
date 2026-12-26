@@ -17,6 +17,11 @@ record NewInvoice(
 
     private static final long MAX_PAISE = 100_000_000_000L;
 
+    /** Nobody needs a reminder on the due date itself, so the first check is a day later. */
+    LocalDate firstCheckOn() {
+        return dueDate.plusDays(1);
+    }
+
     boolean matches(Invoice invoice) {
         return clientId.equals(invoice.clientId())
             && work.equals(invoice.work())

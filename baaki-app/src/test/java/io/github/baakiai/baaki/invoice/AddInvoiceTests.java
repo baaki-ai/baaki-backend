@@ -62,6 +62,13 @@ class AddInvoiceTests {
     }
 
     @Test
+    void firstNeedsAttentionTheDayAfterItIsDue() {
+        MvcTestResult result = add("i-asha", UUID.randomUUID(), json("Logo", "100", "\"2026-12-31\""));
+
+        assertThat(result).bodyJson().extractingPath("$.nextCheckOn").isEqualTo("2027-01-01");
+    }
+
+    @Test
     void aRepeatedRequestSavesOneInvoice() throws Exception {
         UUID key = UUID.randomUUID();
 

@@ -10,5 +10,6 @@ record Invoice(
         long amountPaise,
         LocalDate dueDate,
         InvoiceStatus status,
+        LocalDate nextCheckOn,
         int version) {
 }
