@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class InvoiceService {
 
+    private static final int DAYS_TO_WAIT_FOR_A_REPLY = 3;
+
     private final ClientService clients;
     private final InvoiceRepository invoices;
     private final TimelineRepository timeline;
@@ -43,7 +45,8 @@ public class InvoiceService {
         return invoices.findAll(userId, status);
     }
 
-    InvoiceDetails find(UUID userId, UUID invoiceId) {
+    /** Throws if the invoice doesn't exist or belongs to someone else. */
+    public InvoiceDetails find(UUID userId, UUID invoiceId) {
         return new InvoiceDetails(findSummary(userId, invoiceId), timeline.findAll(userId, invoiceId));
     }
 
@@ -63,6 +66,23 @@ public class InvoiceService {
         timeline.add(userId, invoiceId, paid ? EventType.PAID : EventType.REOPENED);
         log.info("Invoice status changed: userId={}, invoiceId={}, status={}", userId, invoiceId, change.status());
         return find(userId, invoiceId);
+    }
+
+    /**
+     * Moves the next check a few days on, but never to before the invoice is late. Doesn't ask for the version the
+     * user was looking at: the message is already sent, so an old tab is no reason to refuse it.
+     */
+    @Transactional
+    public void recordReminder(UUID userId, InvoiceSummary invoice) {
+        LocalDate afterWaiting = India.today(clock).plusDays(DAYS_TO_WAIT_FOR_A_REPLY);
+        LocalDate firstLateDay = invoice.dueDate().plusDays(1);
+        LocalDate nextCheckOn = afterWaiting.isAfter(firstLateDay) ? afterWaiting : firstLateDay;
+
+        if (!invoices.setNextCheck(userId, invoice.invoiceId(), nextCheckOn)) {
+            throw new ConflictException("This invoice is already paid");
+        }
+        timeline.add(userId, invoice.invoiceId(), EventType.REMINDER_SENT);
+        log.info("Reminder recorded: userId={}, invoiceId={}", userId, invoice.invoiceId());
     }
 
     /** Throws if the invoice doesn't exist or belongs to someone else. */

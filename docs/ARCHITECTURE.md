@@ -100,7 +100,7 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 | `invoice` | user_id, client_id, request_key (unique per user), work, amount_paise, due_date, status, paid_on, next_check_on, **version** |
 | `payment` | user_id, invoice_id, amount_paise, paid_on |
 | `document` | user_id, invoice_id, kind (invoice or proof), storage_path |
-| `message` | user_id, invoice_id, direction, body, tone, sent_at |
+| `message` | user_id, invoice_id, request_key (unique per user), tone, body, sent_at (append-only) |
 | `proposal` | user_id, invoice_id, invoice_version, kind, payload (JSON), status |
 | `timeline_event` | user_id, invoice_id, type, details, created_at (append-only) |
 | `agent_job` | user_id, event_id (unique), type, status, lease_until, attempts, error |
