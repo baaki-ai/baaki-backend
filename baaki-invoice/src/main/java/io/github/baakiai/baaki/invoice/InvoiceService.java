@@ -3,9 +3,9 @@ package io.github.baakiai.baaki.invoice;
 import io.github.baakiai.baaki.client.ClientService;
 import io.github.baakiai.baaki.common.error.ConflictException;
 import io.github.baakiai.baaki.common.error.NotFoundException;
+import io.github.baakiai.baaki.common.time.India;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,9 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-class InvoiceService {
-
-    private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
+public class InvoiceService {
 
     private final ClientService clients;
     private final InvoiceRepository invoices;
@@ -58,7 +56,7 @@ class InvoiceService {
         }
 
         boolean paid = change.status() == InvoiceStatus.PAID;
-        LocalDate paidOn = paid ? LocalDate.ofInstant(clock.instant(), INDIA) : null;
+        LocalDate paidOn = paid ? India.today(clock) : null;
         if (!invoices.changeStatus(userId, invoiceId, change.version(), change.status(), paidOn)) {
             throw new ConflictException("This invoice has changed. Please reload it and try again");
         }
@@ -67,7 +65,8 @@ class InvoiceService {
         return find(userId, invoiceId);
     }
 
-    private InvoiceSummary findSummary(UUID userId, UUID invoiceId) {
+    /** Throws if the invoice doesn't exist or belongs to someone else. */
+    public InvoiceSummary findSummary(UUID userId, UUID invoiceId) {
         return invoices.findById(userId, invoiceId)
             .orElseThrow(() -> new NotFoundException("Invoice not found"));
     }

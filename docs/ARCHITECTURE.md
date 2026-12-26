@@ -128,6 +128,7 @@ All paths start with `/api/v1` and need a signed-in user. The sample workspace r
 | `POST /uploads` | Signed link for a PDF or image, up to 5 MB |
 | `POST /invoices/extract` | Read an uploaded invoice. Returns `202` and a job ID |
 | `POST /invoices/{id}/replies` | Add a client's reply. Returns `202` and a job ID |
+| `GET /invoices/{id}/drafts` | A ready message in all three tones |
 | `POST /invoices/{id}/messages` | Record that the user sent a message |
 | `POST /invoices/{id}/payments` | Record a full or part payment |
 | `POST /proposals/{id}/accept` and `/dismiss` | Choose a suggested step |

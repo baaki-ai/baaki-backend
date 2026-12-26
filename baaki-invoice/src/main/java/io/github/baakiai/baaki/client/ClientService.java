@@ -25,6 +25,11 @@ public class ClientService {
     }
 
     /** Throws if the client doesn't exist or belongs to someone else. */
+    public Client find(UUID userId, UUID clientId) {
+        return clients.findById(userId, clientId).orElseThrow(ClientService::notFound);
+    }
+
+    /** Throws if the client doesn't exist or belongs to someone else. */
     public void checkExists(UUID userId, UUID clientId) {
         if (!clients.exists(userId, clientId)) {
             throw notFound();
