@@ -19,8 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class InvoiceService {
 
-    private static final int DAYS_TO_WAIT_FOR_A_REPLY = 3;
-
     private final ClientService clients;
     private final InvoiceRepository invoices;
     private final TimelineRepository timeline;
@@ -69,20 +67,16 @@ public class InvoiceService {
     }
 
     /**
-     * Moves the next check a few days on, but never to before the invoice is late. Doesn't ask for the version the
-     * user was looking at: the message is already sent, so an old tab is no reason to refuse it.
+     * Adds what happened to the history, and sets the day to look at the invoice again. Doesn't ask for the version
+     * the user was looking at: this has already happened, so an old tab is no reason to refuse it.
      */
     @Transactional
-    public void recordReminder(UUID userId, InvoiceSummary invoice) {
-        LocalDate afterWaiting = India.today(clock).plusDays(DAYS_TO_WAIT_FOR_A_REPLY);
-        LocalDate firstLateDay = invoice.dueDate().plusDays(1);
-        LocalDate nextCheckOn = afterWaiting.isAfter(firstLateDay) ? afterWaiting : firstLateDay;
-
-        if (!invoices.setNextCheck(userId, invoice.invoiceId(), nextCheckOn)) {
+    public void recordFollowUp(UUID userId, UUID invoiceId, EventType event, LocalDate nextCheckOn) {
+        if (!invoices.setNextCheck(userId, invoiceId, nextCheckOn)) {
             throw new ConflictException("This invoice is already paid");
         }
-        timeline.add(userId, invoice.invoiceId(), EventType.REMINDER_SENT);
-        log.info("Reminder recorded: userId={}, invoiceId={}", userId, invoice.invoiceId());
+        timeline.add(userId, invoiceId, event);
+        log.info("Follow-up recorded: userId={}, invoiceId={}, event={}", userId, invoiceId, event);
     }
 
     /** Throws if the invoice doesn't exist or belongs to someone else. */
