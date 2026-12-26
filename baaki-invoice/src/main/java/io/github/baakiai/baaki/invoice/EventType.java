@@ -1,7 +1,8 @@
 package io.github.baakiai.baaki.invoice;
 
-enum EventType {
+public enum EventType {
     CREATED,
     PAID,
-    REOPENED
+    REOPENED,
+    REMINDER_SENT
 }

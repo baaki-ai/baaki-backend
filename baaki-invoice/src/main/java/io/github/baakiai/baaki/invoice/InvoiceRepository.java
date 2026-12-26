@@ -83,6 +83,19 @@ class InvoiceRepository {
             .update() == 1;
     }
 
+    /** Changes nothing and returns false if the invoice is paid. */
+    boolean setNextCheck(UUID userId, UUID invoiceId, LocalDate nextCheckOn) {
+        return jdbc.sql("""
+                        UPDATE invoice
+                        SET next_check_on = :nextCheckOn, version = version + 1, updated_at = now()
+                        WHERE user_id = :userId AND invoice_id = :invoiceId AND status = 'UNPAID'
+                        """)
+            .param("nextCheckOn", nextCheckOn)
+            .param("userId", userId)
+            .param("invoiceId", invoiceId)
+            .update() == 1;
+    }
+
     Invoice findByRequestKey(UUID userId, UUID requestKey) {
         return jdbc.sql("""
                         SELECT invoice_id, client_id, work, amount_paise, due_date, status, next_check_on, version
