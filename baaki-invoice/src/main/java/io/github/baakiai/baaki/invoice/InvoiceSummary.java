@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /** An invoice with its client's name. */
-record InvoiceSummary(
+public record InvoiceSummary(
         UUID invoiceId,
         UUID clientId,
         String clientName,

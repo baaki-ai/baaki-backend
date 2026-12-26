@@ -45,6 +45,19 @@ class ClientRepository {
             .list();
     }
 
+    /** Finds nothing if the client belongs to someone else. */
+    Optional<Client> findById(UUID userId, UUID clientId) {
+        return jdbc.sql("""
+                        SELECT client_id, name, contact_person, contact, tone
+                        FROM client
+                        WHERE user_id = :userId AND client_id = :clientId
+                        """)
+            .param("userId", userId)
+            .param("clientId", clientId)
+            .query(Client.class)
+            .optional();
+    }
+
     boolean exists(UUID userId, UUID clientId) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM client WHERE user_id = :userId AND client_id = :clientId)")
             .param("userId", userId)
