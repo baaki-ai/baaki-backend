@@ -43,6 +43,11 @@ public class InvoiceService {
         return invoices.findAll(userId, status);
     }
 
+    Today findToday(UUID userId) {
+        LocalDate today = India.today(clock);
+        return new Today(invoices.sumLate(userId, today), invoices.findDue(userId, today));
+    }
+
     /** Throws if the invoice doesn't exist or belongs to someone else. */
     public InvoiceDetails find(UUID userId, UUID invoiceId) {
         return new InvoiceDetails(findSummary(userId, invoiceId), timeline.findAll(userId, invoiceId));
