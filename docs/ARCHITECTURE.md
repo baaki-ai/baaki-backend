@@ -97,7 +97,7 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 |---|---|
 | `app_user` | firebase_uid, name, work, sign_off, default_tone, udyam_number |
 | `client` | user_id, name, contact_person, contact (email or phone), tone |
-| `invoice` | user_id, client_id, request_key (unique per user), work, amount_paise, due_date, status, paid_on, next_action, next_action_at, **version** |
+| `invoice` | user_id, client_id, request_key (unique per user), work, amount_paise, due_date, status, paid_on, next_check_on, **version** |
 | `payment` | user_id, invoice_id, amount_paise, paid_on |
 | `document` | user_id, invoice_id, kind (invoice or proof), storage_path |
 | `message` | user_id, invoice_id, direction, body, tone, sent_at |
@@ -111,7 +111,7 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 **Postgres design**
 - IDs are random UUIDs, so nobody can guess the next one from a link.
 - `user_id` is the **first part of the primary key** of every table a user owns: `invoice` is keyed by `(user_id, invoice_id)`. Child tables link back with both columns, so a payment can't point to another user's invoice.
-- Indexes: `invoice(user_id, status, next_action_at)`, `invoice(next_action_at)` for the daily check, a unique index on `agent_job(event_id)`, and a partial index covering only unpublished outbox events.
+- Indexes: `invoice(user_id, status, next_check_on)`, `invoice(next_check_on)` for the daily check, a unique index on `agent_job(event_id)`, and a partial index covering only unpublished outbox events.
 - Queries use Spring's `JdbcClient` with plain SQL. No transaction stays open during an AI call.
 
 `payment` is new: the prototype's "half now, half later" case needs part-payments.

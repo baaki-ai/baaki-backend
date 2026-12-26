@@ -13,5 +13,6 @@ record InvoiceSummary(
         LocalDate dueDate,
         InvoiceStatus status,
         LocalDate paidOn,
+        LocalDate nextCheckOn,
         int version) {
 }

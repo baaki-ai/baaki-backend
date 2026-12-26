@@ -36,7 +36,7 @@ class ListInvoicesTests {
 
         assertThat(get("l-asha", "/api/v1/invoices")).hasStatus(200).bodyJson().isLenientlyEqualTo("""
             [{"clientName": "Bluepeak", "work": "Website", "amountPaise": 4500000,
-              "dueDate": "2027-01-10", "status": "UNPAID"},
+              "dueDate": "2027-01-10", "nextCheckOn": "2027-01-11", "status": "UNPAID"},
              {"clientName": "Bluepeak", "work": "Logo", "amountPaise": 1850000}]
             """);
     }
