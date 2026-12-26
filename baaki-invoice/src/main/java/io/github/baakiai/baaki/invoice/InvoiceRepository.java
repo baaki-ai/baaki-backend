@@ -57,6 +57,38 @@ class InvoiceRepository {
             .list();
     }
 
+    /** Unpaid invoices whose next check has come, or was missed. The most overdue come first. */
+    List<DueInvoice> findDue(UUID userId, LocalDate today) {
+        return jdbc.sql("""
+                        SELECT i.invoice_id, c.name AS client_name, i.work, i.amount_paise, i.due_date,
+                               e.type AS last_event
+                        FROM invoice i
+                        JOIN client c ON c.user_id = i.user_id AND c.client_id = i.client_id
+                        JOIN (SELECT DISTINCT ON (invoice_id) invoice_id, type
+                              FROM timeline_event
+                              WHERE user_id = :userId
+                              ORDER BY invoice_id, created_at DESC, event_id DESC) e ON e.invoice_id = i.invoice_id
+                        WHERE i.user_id = :userId AND i.status = 'UNPAID' AND i.next_check_on <= :today
+                        ORDER BY i.due_date, i.created_at, i.invoice_id
+                        """)
+            .param("userId", userId)
+            .param("today", today)
+            .query(DueInvoice.class)
+            .list();
+    }
+
+    long sumLate(UUID userId, LocalDate today) {
+        return jdbc.sql("""
+                        SELECT coalesce(sum(amount_paise), 0)
+                        FROM invoice
+                        WHERE user_id = :userId AND status = 'UNPAID' AND due_date < :today
+                        """)
+            .param("userId", userId)
+            .param("today", today)
+            .query(Long.class)
+            .single();
+    }
+
     /** Finds nothing if the invoice belongs to someone else. */
     Optional<InvoiceSummary> findById(UUID userId, UUID invoiceId) {
         return jdbc.sql(SELECT_SUMMARY + """
