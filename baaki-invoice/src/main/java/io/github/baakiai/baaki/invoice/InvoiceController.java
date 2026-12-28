@@ -29,6 +29,7 @@ class InvoiceController {
 
     private final AccountService accounts;
     private final InvoiceService invoices;
+    private final PaymentService payments;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -52,7 +53,7 @@ class InvoiceController {
     @PatchMapping("/{invoiceId}")
     InvoiceDetails changeStatus(
         @AuthenticationPrincipal Jwt token, @PathVariable UUID invoiceId, @Valid @RequestBody StatusChange change) {
-        return invoices.changeStatus(accounts.findOrCreate(token).userId(), invoiceId, change);
+        return payments.changeStatus(accounts.findOrCreate(token).userId(), invoiceId, change);
     }
 
     @PutMapping("/{invoiceId}")

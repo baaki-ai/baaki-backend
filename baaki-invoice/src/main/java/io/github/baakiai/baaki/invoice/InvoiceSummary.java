@@ -10,6 +10,7 @@ public record InvoiceSummary(
         String clientName,
         String work,
         long amountPaise,
+        long owedPaise,
         LocalDate dueDate,
         InvoiceStatus status,
         LocalDate paidOn,

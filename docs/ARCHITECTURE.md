@@ -98,7 +98,7 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 | `app_user` | firebase_uid, name, work, sign_off, default_tone, udyam_number |
 | `client` | user_id, name, contact_person, contact (email, or phone like +919876543210), tone |
 | `invoice` | user_id, client_id, request_key (unique per user), work, amount_paise, due_date, status, paid_on, next_check_on, **version** |
-| `payment` | user_id, invoice_id, amount_paise, paid_on |
+| `payment` | user_id, invoice_id, request_key (unique per user), amount_paise, paid_on |
 | `document` | user_id, invoice_id, kind (invoice or proof), storage_path |
 | `message` | user_id, invoice_id, request_key (unique per user), tone, body, sent_at (append-only) |
 | `reply` | user_id, invoice_id, request_key (unique per user), type, body, promised_on, added_at (append-only) |
@@ -115,7 +115,7 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 - Indexes: `invoice(user_id, status, next_check_on)`, `invoice(next_check_on)` for the daily check, a unique index on `agent_job(event_id)`, and a partial index covering only unpublished outbox events.
 - Queries use Spring's `JdbcClient` with plain SQL. No transaction stays open during an AI call.
 
-`payment` is new: the prototype's "half now, half later" case needs part-payments.
+Clients may pay in parts. What is still owed is never stored: the view `invoice_owed` works it out from the payments. An invoice is paid when nothing is owed, and a payment changes the invoice's status in the same transaction.
 
 ## 4. API
 
@@ -131,7 +131,7 @@ All paths start with `/api/v1` and need a signed-in user. The sample workspace r
 | `POST /invoices/{id}/replies` | Add a client's reply and what it means. With AI, returns `202` and a job ID instead |
 | `GET /invoices/{id}/drafts` | A ready message in all three tones |
 | `POST /invoices/{id}/messages` | Record that the user sent a message |
-| `POST /invoices/{id}/payments` | Record a full or part payment |
+| `POST /invoices/{id}/payments`, `DELETE /invoices/{id}/payments/{paymentId}` | Record a full or part payment, or undo one |
 | `POST /proposals/{id}/accept` and `/dismiss` | Choose a suggested step |
 | `GET /jobs/{id}` | Check background work |
 | `GET, POST /clients`, `PATCH /clients/{id}`, `PUT /clients/{id}/contact` | Payment habits, tone and contact |

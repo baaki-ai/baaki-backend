@@ -2,6 +2,7 @@ package io.github.baakiai.baaki.invoice;
 
 import io.github.baakiai.baaki.client.ClientService;
 import io.github.baakiai.baaki.common.error.ConflictException;
+import io.github.baakiai.baaki.common.error.InvalidFieldException;
 import io.github.baakiai.baaki.common.error.NotFoundException;
 import io.github.baakiai.baaki.common.time.India;
 import java.time.Clock;
@@ -21,6 +22,7 @@ public class InvoiceService {
 
     private final ClientService clients;
     private final InvoiceRepository invoices;
+    private final PaymentRepository payments;
     private final TimelineRepository timeline;
     private final Clock clock;
 
@@ -50,25 +52,8 @@ public class InvoiceService {
 
     /** Throws if the invoice doesn't exist or belongs to someone else. */
     public InvoiceDetails find(UUID userId, UUID invoiceId) {
-        return new InvoiceDetails(findSummary(userId, invoiceId), timeline.findAll(userId, invoiceId));
-    }
-
-    /** Marks an invoice as paid, or undoes it. Setting the status it already has changes nothing. */
-    @Transactional
-    InvoiceDetails changeStatus(UUID userId, UUID invoiceId, StatusChange change) {
-        InvoiceSummary current = findSummary(userId, invoiceId);
-        if (current.version() == change.version() && current.status() == change.status()) {
-            return find(userId, invoiceId);
-        }
-
-        boolean paid = change.status() == InvoiceStatus.PAID;
-        LocalDate paidOn = paid ? India.today(clock) : null;
-        if (!invoices.changeStatus(userId, invoiceId, change.version(), change.status(), paidOn)) {
-            throw changedSince();
-        }
-        timeline.add(userId, invoiceId, paid ? EventType.PAID : EventType.REOPENED);
-        log.info("Invoice status changed: userId={}, invoiceId={}, status={}", userId, invoiceId, change.status());
-        return find(userId, invoiceId);
+        return new InvoiceDetails(
+            findSummary(userId, invoiceId), payments.findAll(userId, invoiceId), timeline.findAll(userId, invoiceId));
     }
 
     /** Fixes the details of an unpaid invoice. A repeated request, or one that changes nothing, isn't in the history. */
@@ -80,6 +65,10 @@ public class InvoiceService {
         }
         if (current.status() == InvoiceStatus.PAID) {
             throw new ConflictException("This invoice is already paid. Undo the payment to correct it");
+        }
+        // The same amount would leave nothing to pay on an unpaid invoice
+        if (correction.amountPaise() <= current.amountPaise() - current.owedPaise()) {
+            throw new InvalidFieldException("amountPaise", "must be more than what was already paid");
         }
 
         if (!invoices.correct(userId, invoiceId, correction, current.nextCheckIfDue(correction.dueDate()))) {
@@ -130,7 +119,7 @@ public class InvoiceService {
         return new NotFoundException("Invoice not found");
     }
 
-    private static ConflictException changedSince() {
+    static ConflictException changedSince() {
         return new ConflictException("This invoice has changed. Please reload it and try again");
     }
 }
