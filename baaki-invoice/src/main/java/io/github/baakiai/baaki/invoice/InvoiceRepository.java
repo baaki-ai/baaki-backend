@@ -66,7 +66,8 @@ class InvoiceRepository {
                         JOIN client c ON c.user_id = i.user_id AND c.client_id = i.client_id
                         JOIN (SELECT DISTINCT ON (invoice_id) invoice_id, type
                               FROM timeline_event
-                              WHERE user_id = :userId
+                              -- A correction doesn't change what the user has to do next
+                              WHERE user_id = :userId AND type <> 'CORRECTED'
                               ORDER BY invoice_id, created_at DESC, event_id DESC) e ON e.invoice_id = i.invoice_id
                         WHERE i.user_id = :userId AND i.status = 'UNPAID' AND i.next_check_on <= :today
                         ORDER BY i.due_date, i.created_at, i.invoice_id
@@ -112,6 +113,32 @@ class InvoiceRepository {
             .param("userId", userId)
             .param("invoiceId", invoiceId)
             .param("version", version)
+            .update() == 1;
+    }
+
+    /** Changes nothing and returns false if the invoice is no longer at this version. */
+    boolean correct(UUID userId, UUID invoiceId, Correction correction, LocalDate nextCheckOn) {
+        return jdbc.sql("""
+                        UPDATE invoice
+                        SET work = :work, amount_paise = :amountPaise, due_date = :dueDate,
+                            next_check_on = :nextCheckOn, version = version + 1, updated_at = now()
+                        WHERE user_id = :userId AND invoice_id = :invoiceId AND version = :version
+                        """)
+            .param("work", correction.work())
+            .param("amountPaise", correction.amountPaise())
+            .param("dueDate", correction.dueDate())
+            .param("nextCheckOn", nextCheckOn)
+            .param("userId", userId)
+            .param("invoiceId", invoiceId)
+            .param("version", correction.version())
+            .update() == 1;
+    }
+
+    /** Also deletes its history, messages and replies. Returns false if there was nothing to delete. */
+    boolean delete(UUID userId, UUID invoiceId) {
+        return jdbc.sql("DELETE FROM invoice WHERE user_id = :userId AND invoice_id = :invoiceId")
+            .param("userId", userId)
+            .param("invoiceId", invoiceId)
             .update() == 1;
     }
 

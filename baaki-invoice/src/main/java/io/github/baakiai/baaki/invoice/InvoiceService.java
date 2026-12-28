@@ -64,11 +64,38 @@ public class InvoiceService {
         boolean paid = change.status() == InvoiceStatus.PAID;
         LocalDate paidOn = paid ? India.today(clock) : null;
         if (!invoices.changeStatus(userId, invoiceId, change.version(), change.status(), paidOn)) {
-            throw new ConflictException("This invoice has changed. Please reload it and try again");
+            throw changedSince();
         }
         timeline.add(userId, invoiceId, paid ? EventType.PAID : EventType.REOPENED);
         log.info("Invoice status changed: userId={}, invoiceId={}, status={}", userId, invoiceId, change.status());
         return find(userId, invoiceId);
+    }
+
+    /** Fixes the details of an unpaid invoice. A repeated request, or one that changes nothing, isn't in the history. */
+    @Transactional
+    InvoiceDetails correct(UUID userId, UUID invoiceId, Correction correction) {
+        InvoiceSummary current = findSummary(userId, invoiceId);
+        if (correction.matches(current)) {
+            return find(userId, invoiceId);
+        }
+        if (current.status() == InvoiceStatus.PAID) {
+            throw new ConflictException("This invoice is already paid. Undo the payment to correct it");
+        }
+
+        if (!invoices.correct(userId, invoiceId, correction, current.nextCheckIfDue(correction.dueDate()))) {
+            throw changedSince();
+        }
+        timeline.add(userId, invoiceId, EventType.CORRECTED);
+        log.info("Invoice corrected: userId={}, invoiceId={}", userId, invoiceId);
+        return find(userId, invoiceId);
+    }
+
+    /** Deletes the invoice and everything saved about it, for good. */
+    void delete(UUID userId, UUID invoiceId) {
+        if (!invoices.delete(userId, invoiceId)) {
+            throw notFound();
+        }
+        log.info("Invoice deleted: userId={}, invoiceId={}", userId, invoiceId);
     }
 
     /**
@@ -87,7 +114,7 @@ public class InvoiceService {
     /** Throws if the invoice doesn't exist or belongs to someone else. */
     public InvoiceSummary findSummary(UUID userId, UUID invoiceId) {
         return invoices.findById(userId, invoiceId)
-            .orElseThrow(() -> new NotFoundException("Invoice not found"));
+            .orElseThrow(InvoiceService::notFound);
     }
 
     private Invoice findRepeated(UUID userId, UUID requestKey, NewInvoice newInvoice) {
@@ -97,5 +124,13 @@ public class InvoiceService {
         }
         log.info("Repeated request ignored: userId={}, invoiceId={}", userId, first.invoiceId());
         return first;
+    }
+
+    private static NotFoundException notFound() {
+        return new NotFoundException("Invoice not found");
+    }
+
+    private static ConflictException changedSince() {
+        return new ConflictException("This invoice has changed. Please reload it and try again");
     }
 }
