@@ -47,10 +47,28 @@ class ClientContactTests {
     @Test
     void savesTheContactAndLeavesTheRestAlone() {
         assertThat(change("p-asha", bluepeak, ROHAN)).hasStatus(200).bodyJson().isLenientlyEqualTo("""
-            {"name": "Bluepeak", "contactPerson": "Rohan", "contact": "98765 43210", "tone": "firm"}
+            {"name": "Bluepeak", "contactPerson": "Rohan", "contact": "+919876543210", "tone": "firm"}
             """);
 
-        assertThat(savedClient()).isEqualTo("Bluepeak, Rohan, 98765 43210, firm");
+        assertThat(savedClient()).isEqualTo("Bluepeak, Rohan, +919876543210, firm");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "98765-43210, +919876543210",
+        "098765 43210, +919876543210",
+        "91 98765 43210, +919876543210",
+        "+44 7911 123456, +447911123456",
+        "0044 7911 123456, +447911123456",
+        "+1 (212) 456-7890, +12124567890",
+        "Rohan.K@bluepeak.example, Rohan.K@bluepeak.example",
+    })
+    void savesPhoneNumbersInOneFormat(String typed, String saved) {
+        String json = "{\"contactPerson\": \"Rohan\", \"contact\": \"%s\"}".formatted(typed);
+
+        assertThat(change("p-asha", bluepeak, json)).hasStatus(200);
+
+        assertThat(savedClient()).isEqualTo("Bluepeak, Rohan, %s, firm".formatted(saved));
     }
 
     @Test
@@ -69,13 +87,18 @@ class ClientContactTests {
 
         assertThat(change("p-asha", bluepeak, json)).hasStatus(400);
 
-        assertThat(savedClient()).isEqualTo("Bluepeak, Rohan, 98765 43210, firm");
+        assertThat(savedClient()).isEqualTo("Bluepeak, Rohan, +919876543210, firm");
     }
 
     @ParameterizedTest
     @CsvSource({
         "' ', 98765 43210, contactPerson",
-        "Rohan, 12345, contact",
+        "Rohan, 98765 4321, contact",
+        "Rohan, 98765 432101, contact",
+        "Rohan, 00000 00000, contact",
+        "Rohan, +44 98765 43210, contact",
+        "Rohan, call 98765 43210, contact",
+        "Rohan, rohan@, contact",
         "Rohan, '', contact",
     })
     void refusesAWrongValueAndNamesTheField(String person, String contact, String wrongField) {
