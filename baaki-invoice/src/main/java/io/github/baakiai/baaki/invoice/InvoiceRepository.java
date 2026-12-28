@@ -14,10 +14,11 @@ class InvoiceRepository {
 
     private static final String SELECT_SUMMARY = """
                         SELECT i.invoice_id, i.client_id, c.name AS client_name,
-                               i.work, i.amount_paise, i.due_date, i.status, i.paid_on,
+                               i.work, i.amount_paise, o.owed_paise, i.due_date, i.status, i.paid_on,
                                i.next_check_on, i.version
                         FROM invoice i
                         JOIN client c ON c.user_id = i.user_id AND c.client_id = i.client_id
+                        JOIN invoice_owed o ON o.user_id = i.user_id AND o.invoice_id = i.invoice_id
                         """;
 
     private final JdbcClient jdbc;
@@ -60,10 +61,11 @@ class InvoiceRepository {
     /** Unpaid invoices whose next check has come, or was missed. The most overdue come first. */
     List<DueInvoice> findDue(UUID userId, LocalDate today) {
         return jdbc.sql("""
-                        SELECT i.invoice_id, c.name AS client_name, i.work, i.amount_paise, i.due_date,
+                        SELECT i.invoice_id, c.name AS client_name, i.work, i.amount_paise, o.owed_paise, i.due_date,
                                e.type AS last_event
                         FROM invoice i
                         JOIN client c ON c.user_id = i.user_id AND c.client_id = i.client_id
+                        JOIN invoice_owed o ON o.user_id = i.user_id AND o.invoice_id = i.invoice_id
                         JOIN (SELECT DISTINCT ON (invoice_id) invoice_id, type
                               FROM timeline_event
                               -- A correction doesn't change what the user has to do next
@@ -80,9 +82,10 @@ class InvoiceRepository {
 
     long sumLate(UUID userId, LocalDate today) {
         return jdbc.sql("""
-                        SELECT coalesce(sum(amount_paise), 0)
-                        FROM invoice
-                        WHERE user_id = :userId AND status = 'UNPAID' AND due_date < :today
+                        SELECT coalesce(sum(o.owed_paise), 0)
+                        FROM invoice i
+                        JOIN invoice_owed o ON o.user_id = i.user_id AND o.invoice_id = i.invoice_id
+                        WHERE i.user_id = :userId AND i.status = 'UNPAID' AND i.due_date < :today
                         """)
             .param("userId", userId)
             .param("today", today)
@@ -101,19 +104,29 @@ class InvoiceRepository {
             .optional();
     }
 
-    /** Changes nothing and returns false if the invoice is no longer at this version. */
-    boolean changeStatus(UUID userId, UUID invoiceId, int version, InvoiceStatus status, LocalDate paidOn) {
-        return jdbc.sql("""
+    /** Makes other changes to this invoice wait until this transaction ends. */
+    void lock(UUID userId, UUID invoiceId) {
+        jdbc.sql("SELECT 1 FROM invoice WHERE user_id = :userId AND invoice_id = :invoiceId FOR UPDATE")
+            .param("userId", userId)
+            .param("invoiceId", invoiceId)
+            .query(Integer.class)
+            .optional();
+    }
+
+    /** Only call this while holding the lock, right after changing the payments. */
+    void setPayment(UUID userId, UUID invoiceId, InvoiceStatus status, LocalDate paidOn, LocalDate nextCheckOn) {
+        jdbc.sql("""
                         UPDATE invoice
-                        SET status = :status, paid_on = :paidOn, version = version + 1, updated_at = now()
-                        WHERE user_id = :userId AND invoice_id = :invoiceId AND version = :version
+                        SET status = :status, paid_on = :paidOn, next_check_on = :nextCheckOn,
+                            version = version + 1, updated_at = now()
+                        WHERE user_id = :userId AND invoice_id = :invoiceId
                         """)
             .param("status", status.name())
             .param("paidOn", paidOn)
+            .param("nextCheckOn", nextCheckOn)
             .param("userId", userId)
             .param("invoiceId", invoiceId)
-            .param("version", version)
-            .update() == 1;
+            .update();
     }
 
     /** Changes nothing and returns false if the invoice is no longer at this version. */

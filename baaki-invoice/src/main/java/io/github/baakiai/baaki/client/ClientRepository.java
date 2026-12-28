@@ -32,10 +32,11 @@ class ClientRepository {
     List<ClientSummary> findAll(UUID userId) {
         return jdbc.sql("""
                         SELECT c.client_id, c.name, c.contact_person, c.contact, c.tone,
-                               coalesce(sum(i.amount_paise), 0) AS unpaid_paise
+                               coalesce(sum(o.owed_paise), 0) AS unpaid_paise
                         FROM client c
                         LEFT JOIN invoice i
                           ON i.user_id = c.user_id AND i.client_id = c.client_id AND i.status = 'UNPAID'
+                        LEFT JOIN invoice_owed o ON o.user_id = i.user_id AND o.invoice_id = i.invoice_id
                         WHERE c.user_id = :userId
                         GROUP BY c.user_id, c.client_id
                         ORDER BY lower(c.name), c.client_id

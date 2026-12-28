@@ -13,7 +13,11 @@ final class MessageTemplates {
 
     static Messages write(InvoiceSummary invoice, String contactPerson, String signOff, LocalDate today) {
         String greeting = contactPerson == null ? "Hello," : "Hi %s,".formatted(contactPerson);
-        String theInvoice = "my invoice for %s (%s)".formatted(invoice.work(), Rupees.format(invoice.amountPaise()));
+        String owed = Rupees.format(invoice.owedPaise());
+        boolean partPaid = invoice.owedPaise() < invoice.amountPaise();
+        String theInvoice = partPaid
+            ? "the remaining %s of my invoice for %s".formatted(owed, invoice.work())
+            : "my invoice for %s (%s)".formatted(invoice.work(), owed);
         String dueDate = invoice.dueDate().format(DATE);
         long daysLate = ChronoUnit.DAYS.between(invoice.dueDate(), today);
 
@@ -26,12 +30,19 @@ final class MessageTemplates {
         }
 
         String late = daysLate == 1 ? "1 day late" : daysLate + " days late";
-        return new Messages(
-            """
+        String gentle = partPaid
+            ? """
+                %s hope you're well! Thank you for paying part of my invoice for %s. \
+                The remaining %s was due on %s. Could you let me know when to expect it?
+
+                %s""".formatted(greeting, invoice.work(), owed, dueDate, signOff)
+            : """
                 %s hope you're well! Just checking that %s reached you. It was due on %s. \
                 Could you let me know when to expect the payment? Thank you!
 
-                %s""".formatted(greeting, theInvoice, dueDate, signOff),
+                %s""".formatted(greeting, theInvoice, dueDate, signOff);
+        return new Messages(
+            gentle,
             """
                 %s %s was due on %s and is now %s. \
                 Could you please pay it this week, or tell me the date you'll pay?
