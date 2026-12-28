@@ -1,26 +1,31 @@
 package io.github.baakiai.baaki.client;
 
 import jakarta.validation.Constraint;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
 import jakarta.validation.Payload;
-import jakarta.validation.constraints.Pattern;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** An email or a phone number. Like most checks, it allows null. */
-@Pattern(regexp = ValidContact.EMAIL + "|" + ValidContact.PHONE, message = "must be an email or a phone number")
-@Constraint(validatedBy = {})
+/** An email or a complete phone number. Like most checks, it allows null. */
+@Constraint(validatedBy = ValidContact.Validator.class)
 @Target(ElementType.FIELD)
 @Retention(RetentionPolicy.RUNTIME)
 @interface ValidContact {
 
-    String EMAIL = "[^@\\s]{1,64}@[^@\\s]{1,255}";
-    String PHONE = "\\+?[0-9][0-9 -]{6,18}[0-9]";
-
-    String message() default "must be an email or a phone number";
+    String message() default "must be an email or a complete phone number, with a country code if it isn't Indian";
 
     Class<?>[] groups() default {};
 
     Class<? extends Payload>[] payload() default {};
+
+    class Validator implements ConstraintValidator<ValidContact, String> {
+
+        @Override
+        public boolean isValid(String contact, ConstraintValidatorContext context) {
+            return contact == null || Contacts.isEmail(contact) || Contacts.standardPhone(contact).isPresent();
+        }
+    }
 }

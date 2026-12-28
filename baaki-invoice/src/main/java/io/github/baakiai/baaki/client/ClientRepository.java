@@ -23,7 +23,7 @@ class ClientRepository {
             .param("clientId", UUID.randomUUID())
             .param("name", client.name())
             .param("contactPerson", client.contactPerson())
-            .param("contact", client.contact())
+            .param("contact", Contacts.standardize(client.contact()))
             .query(Client.class)
             .single();
     }
@@ -90,7 +90,7 @@ class ClientRepository {
                         RETURNING client_id, name, contact_person, contact, tone
                         """)
             .param("contactPerson", change.contactPerson())
-            .param("contact", change.contact())
+            .param("contact", Contacts.standardize(change.contact()))
             .param("userId", userId)
             .param("clientId", clientId)
             .query(Client.class)
