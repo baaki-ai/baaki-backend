@@ -8,6 +8,7 @@ import io.github.baakiai.baaki.common.time.India;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -54,6 +55,18 @@ public class InvoiceService {
     public InvoiceDetails find(UUID userId, UUID invoiceId) {
         return new InvoiceDetails(
             findSummary(userId, invoiceId), payments.findAll(userId, invoiceId), timeline.findAll(userId, invoiceId));
+    }
+
+    /** Every invoice, newest first. Uses three queries, however many invoices there are. */
+    public List<InvoiceDetails> findAllDetails(UUID userId) {
+        Map<UUID, List<Payment>> allPayments = payments.findAll(userId);
+        Map<UUID, List<TimelineEvent>> allHistory = timeline.findAll(userId);
+        return invoices.findAll(userId, Optional.empty()).stream()
+            .map(invoice -> new InvoiceDetails(
+                invoice,
+                allPayments.getOrDefault(invoice.invoiceId(), List.of()),
+                allHistory.getOrDefault(invoice.invoiceId(), List.of())))
+            .toList();
     }
 
     /** Fixes the details of an unpaid invoice. A repeated request, or one that changes nothing, isn't in the history. */

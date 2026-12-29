@@ -1,6 +1,7 @@
 package io.github.baakiai.baaki.invoice;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -56,6 +57,18 @@ class PaymentRepository {
             .param("invoiceId", invoiceId)
             .query(Payment.class)
             .list();
+    }
+
+    /** The payments of every invoice, each in the same order as above. An invoice without payments isn't in the map. */
+    Map<UUID, List<Payment>> findAll(UUID userId) {
+        return jdbc.sql("""
+                        SELECT invoice_id, payment_id, amount_paise, paid_on
+                        FROM payment
+                        WHERE user_id = :userId
+                        ORDER BY paid_on, created_at, payment_id
+                        """)
+            .param("userId", userId)
+            .query(new ByInvoice<>(Payment.class));
     }
 
     /** Returns false if there was nothing to delete. */

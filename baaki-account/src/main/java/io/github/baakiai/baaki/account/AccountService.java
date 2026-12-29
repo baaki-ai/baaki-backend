@@ -35,4 +35,10 @@ public class AccountService {
         log.info("Setup saved: userId={}", userId);
         return account;
     }
+
+    /** Deletes the account and everything saved in it, for good. A repeated request finds nothing, and that's fine. */
+    void delete(Jwt token) {
+        accounts.delete(token.getSubject())
+            .ifPresent(userId -> log.info("Account deleted: userId={}", userId));
+    }
 }

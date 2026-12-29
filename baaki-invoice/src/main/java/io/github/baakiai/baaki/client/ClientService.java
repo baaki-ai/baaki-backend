@@ -20,7 +20,7 @@ public class ClientService {
         return client;
     }
 
-    List<ClientSummary> findAll(UUID userId) {
+    public List<ClientSummary> findAll(UUID userId) {
         return clients.findAll(userId);
     }
 

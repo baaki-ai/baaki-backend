@@ -51,4 +51,12 @@ class AccountRepository {
             .query(Account.class)
             .single();
     }
+
+    /** The database also deletes everything that belongs to the account. Returns its ID, or nothing if it's gone. */
+    Optional<UUID> delete(String firebaseUid) {
+        return jdbc.sql("DELETE FROM app_user WHERE firebase_uid = :firebaseUid RETURNING user_id")
+            .param("firebaseUid", firebaseUid)
+            .query(UUID.class)
+            .optional();
+    }
 }
