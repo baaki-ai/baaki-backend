@@ -119,7 +119,7 @@ public class InvoiceService {
         return new NotFoundException("Invoice not found");
     }
 
-    static ConflictException changedSince() {
+    private static ConflictException changedSince() {
         return new ConflictException("This invoice has changed. Please reload it and try again");
     }
 }

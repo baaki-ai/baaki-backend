@@ -125,7 +125,7 @@ All paths start with `/api/v1` and need a signed-in user. The sample workspace r
 |---|---|
 | `GET, PUT, DELETE /me` | Profile, preferences, delete account |
 | `GET /today` | Totals and invoices that need attention |
-| `GET, POST /invoices`, `GET, PUT, PATCH, DELETE /invoices/{id}` | Records. `PUT` corrects the details, `PATCH` changes the status |
+| `GET, POST /invoices`, `GET, PUT, DELETE /invoices/{id}` | Records. `PUT` corrects the details |
 | `POST /uploads` | Signed link for a PDF or image, up to 5 MB |
 | `POST /invoices/extract` | Read an uploaded invoice. Returns `202` and a job ID |
 | `POST /invoices/{id}/replies` | Add a client's reply and what it means. With AI, returns `202` and a job ID instead |

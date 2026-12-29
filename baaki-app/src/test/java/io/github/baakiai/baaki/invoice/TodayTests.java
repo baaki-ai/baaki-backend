@@ -46,7 +46,8 @@ class TodayTests {
         addInvoice("y-asha", bluepeak, "Due today", 400, "2027-01-16");
         addInvoice("y-asha", bluepeak, "Very late", 100, "2026-11-01");
         String paid = addInvoice("y-asha", bluepeak, "Paid", 800, "2026-12-01");
-        send("y-asha", HttpMethod.PATCH, "/api/v1/invoices/" + paid, "{\"status\": \"PAID\", \"version\": 1}");
+        send("y-asha", HttpMethod.POST, "/api/v1/invoices/" + paid + "/payments",
+            "{\"amountPaise\": 800, \"paidOn\": \"2027-01-14\"}");
 
         assertThat(today("y-asha")).hasStatus(200).bodyJson().isLenientlyEqualTo("""
             {"latePaise": 300, "invoices": [

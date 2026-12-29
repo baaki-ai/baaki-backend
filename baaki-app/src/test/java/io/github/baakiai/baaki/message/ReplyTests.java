@@ -109,8 +109,8 @@ class ReplyTests {
 
     @Test
     void refusesAPaidInvoiceAndSavesNothing() {
-        mvc.patch().uri("/api/v1/invoices/{id}", website).with(signedInAs("r-asha"))
-            .contentType(MediaType.APPLICATION_JSON).content("{\"status\": \"PAID\", \"version\": 1}").exchange();
+        post("r-asha", "/api/v1/invoices/" + website + "/payments", UUID.randomUUID(),
+            "{\"amountPaise\": 4500000, \"paidOn\": \"2027-01-14\"}");
 
         assertThat(reply("r-asha", website, UUID.randomUUID(), json("OTHER", "Hello", "null"))).hasStatus(409);
 
