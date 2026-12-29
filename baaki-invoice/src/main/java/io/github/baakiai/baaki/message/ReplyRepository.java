@@ -12,14 +12,14 @@ class ReplyRepository {
     private final JdbcClient jdbc;
 
     /** Returns false if this request was already saved, even when both arrive at the same moment. */
-    boolean addIfNew(UUID userId, UUID invoiceId, UUID requestKey, NewReply reply) {
+    boolean addIfNew(UUID userId, UUID invoiceId, UUID replyId, UUID requestKey, NewReply reply) {
         return jdbc.sql("""
                         INSERT INTO reply (user_id, reply_id, invoice_id, request_key, type, body, promised_on)
                         VALUES (:userId, :replyId, :invoiceId, :requestKey, :type, :body, :promisedOn)
                         ON CONFLICT (user_id, request_key) DO NOTHING
                         """)
             .param("userId", userId)
-            .param("replyId", UUID.randomUUID())
+            .param("replyId", replyId)
             .param("invoiceId", invoiceId)
             .param("requestKey", requestKey)
             .param("type", reply.type().name())

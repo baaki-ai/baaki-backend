@@ -13,12 +13,17 @@ class TimelineRepository {
     private final JdbcClient jdbc;
 
     void add(UUID userId, UUID invoiceId, EventType type) {
+        add(userId, invoiceId, UUID.randomUUID(), type);
+    }
+
+    /** Takes the ID of the message or reply this line is about, so that its words can be shown. */
+    void add(UUID userId, UUID invoiceId, UUID eventId, EventType type) {
         jdbc.sql("""
                         INSERT INTO timeline_event (user_id, event_id, invoice_id, type)
                         VALUES (:userId, :eventId, :invoiceId, :type)
                         """)
             .param("userId", userId)
-            .param("eventId", UUID.randomUUID())
+            .param("eventId", eventId)
             .param("invoiceId", invoiceId)
             .param("type", type.name())
             .update();
@@ -27,10 +32,12 @@ class TimelineRepository {
     /** Oldest first. */
     List<TimelineEvent> findAll(UUID userId, UUID invoiceId) {
         return jdbc.sql("""
-                        SELECT type, created_at
-                        FROM timeline_event
-                        WHERE user_id = :userId AND invoice_id = :invoiceId
-                        ORDER BY created_at, event_id
+                        SELECT e.type, e.created_at, coalesce(m.body, r.body) AS text, r.promised_on
+                        FROM timeline_event e
+                        LEFT JOIN message m ON m.user_id = e.user_id AND m.message_id = e.event_id
+                        LEFT JOIN reply r ON r.user_id = e.user_id AND r.reply_id = e.event_id
+                        WHERE e.user_id = :userId AND e.invoice_id = :invoiceId
+                        ORDER BY e.created_at, e.event_id
                         """)
             .param("userId", userId)
             .param("invoiceId", invoiceId)

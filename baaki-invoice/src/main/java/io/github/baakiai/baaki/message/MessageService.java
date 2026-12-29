@@ -29,10 +29,10 @@ class MessageService {
     @Transactional
     InvoiceDetails recordSent(UUID userId, UUID invoiceId, UUID requestKey, SentMessage message) {
         InvoiceSummary invoice = invoices.findSummary(userId, invoiceId);
-
-        if (messages.addIfNew(userId, invoiceId, requestKey, message)) {
+        UUID messageId = UUID.randomUUID();
+        if (messages.addIfNew(userId, invoiceId, messageId, requestKey, message)) {
             LocalDate nextCheckOn = invoice.notBeforeLate(India.today(clock).plusDays(DAYS_TO_WAIT_FOR_A_REPLY));
-            invoices.recordFollowUp(userId, invoiceId, EventType.REMINDER_SENT, nextCheckOn);
+            invoices.recordFollowUp(userId, invoiceId, messageId, EventType.REMINDER_SENT, nextCheckOn);
         } else if (messages.matches(userId, invoiceId, requestKey, message)) {
             log.info("Repeated request ignored: userId={}, invoiceId={}", userId, invoiceId);
         } else {
