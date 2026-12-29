@@ -64,23 +64,6 @@ class PaymentService {
         return invoices.find(userId, invoiceId);
     }
 
-    /** Marks an invoice as paid today, or undoes its last payment. The status it already has changes nothing. */
-    @Transactional
-    InvoiceDetails changeStatus(UUID userId, UUID invoiceId, StatusChange change) {
-        InvoiceSummary current = lock(userId, invoiceId);
-        if (current.version() != change.version()) {
-            throw InvoiceService.changedSince();
-        }
-        if (current.status() == change.status()) {
-            return invoices.find(userId, invoiceId);
-        }
-        if (change.status() == InvoiceStatus.PAID) {
-            NewPayment theRest = new NewPayment(current.owedPaise(), India.today(clock));
-            return add(userId, invoiceId, UUID.randomUUID(), theRest);
-        }
-        return remove(userId, invoiceId, payments.findAll(userId, invoiceId).getLast().paymentId());
-    }
-
     /** Makes other changes to this invoice wait, so two payments at once can't both use what is still owed. */
     private InvoiceSummary lock(UUID userId, UUID invoiceId) {
         invoiceRows.lock(userId, invoiceId);

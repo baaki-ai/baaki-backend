@@ -196,20 +196,6 @@ class PaymentTests {
     }
 
     @Test
-    void markingAsPaidPaysTheRestAndUndoTakesOnlyThatBack() {
-        pay(2000000, "2027-01-14");
-
-        assertThat(changeStatus("PAID", 2)).hasStatus(200);
-        assertThat(get(website)).bodyJson().isLenientlyEqualTo("""
-            {"invoice": {"status": "PAID", "paidOn": "2027-01-16"},
-             "payments": [{"amountPaise": 2000000}, {"amountPaise": 2500000, "paidOn": "2027-01-16"}]}
-            """);
-
-        assertThat(changeStatus("UNPAID", 3)).hasStatus(200);
-        assertInvoice("UNPAID", 2500000, "null", "2027-01-21", 4, "CREATED", "PART_PAID", "PAID", "REOPENED");
-    }
-
-    @Test
     void anInvoiceCannotBeCorrectedToWhatWasAlreadyPaid() {
         pay(2000000, "2027-01-14");
 
@@ -284,11 +270,6 @@ class PaymentTests {
 
     private MvcTestResult remove(String user, String paymentId) {
         return send(user, HttpMethod.DELETE, website + "/payments/" + paymentId, "");
-    }
-
-    private MvcTestResult changeStatus(String status, int version) {
-        return send(asha, HttpMethod.PATCH, website,
-            "{\"status\": \"%s\", \"version\": %d}".formatted(status, version));
     }
 
     private MvcTestResult correctAmount(long amount, int version) {

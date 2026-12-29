@@ -105,8 +105,8 @@ class SentMessageTests {
 
     @Test
     void refusesAPaidInvoiceAndSavesNothing() {
-        mvc.patch().uri("/api/v1/invoices/{id}", website).with(signedInAs("m-asha"))
-            .contentType(MediaType.APPLICATION_JSON).content("{\"status\": \"PAID\", \"version\": 1}").exchange();
+        post("m-asha", "/api/v1/invoices/" + website + "/payments", UUID.randomUUID(),
+            "{\"amountPaise\": 4500000, \"paidOn\": \"2027-01-14\"}");
 
         assertThat(send("m-asha", website, UUID.randomUUID(), REMINDER)).hasStatus(409);
 

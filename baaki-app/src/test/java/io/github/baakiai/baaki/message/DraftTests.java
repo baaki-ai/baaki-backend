@@ -95,7 +95,8 @@ class DraftTests {
     @Test
     void writesNothingForAPaidInvoice() throws Exception {
         String invoice = addInvoice("2027-01-10");
-        send(HttpMethod.PATCH, "/api/v1/invoices/" + invoice, "{\"status\": \"PAID\", \"version\": 1}");
+        send(HttpMethod.POST, "/api/v1/invoices/" + invoice + "/payments",
+            "{\"amountPaise\": 10001950, \"paidOn\": \"2027-01-14\"}");
 
         assertThat(drafts("d-asha", invoice)).hasStatus(409);
     }

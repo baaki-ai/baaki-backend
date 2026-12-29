@@ -241,9 +241,8 @@ class CorrectInvoiceTests {
     }
 
     private void markPaid() {
-        assertThat(mvc.patch().uri("/api/v1/invoices/{id}", website).with(signedInAs(asha))
-            .contentType(MediaType.APPLICATION_JSON).content("{\"status\": \"PAID\", \"version\": 1}").exchange())
-            .hasStatus(200);
+        assertThat(post("/api/v1/invoices/" + website + "/payments",
+            "{\"amountPaise\": 4500000, \"paidOn\": \"2027-01-14\"}")).hasStatus(201);
     }
 
     private void reply(String type, String promisedOn) {

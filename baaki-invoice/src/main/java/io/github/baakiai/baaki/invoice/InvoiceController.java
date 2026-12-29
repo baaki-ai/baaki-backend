@@ -11,7 +11,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -29,7 +28,6 @@ class InvoiceController {
 
     private final AccountService accounts;
     private final InvoiceService invoices;
-    private final PaymentService payments;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -48,12 +46,6 @@ class InvoiceController {
     @GetMapping("/{invoiceId}")
     InvoiceDetails find(@AuthenticationPrincipal Jwt token, @PathVariable UUID invoiceId) {
         return invoices.find(accounts.findOrCreate(token).userId(), invoiceId);
-    }
-
-    @PatchMapping("/{invoiceId}")
-    InvoiceDetails changeStatus(
-        @AuthenticationPrincipal Jwt token, @PathVariable UUID invoiceId, @Valid @RequestBody StatusChange change) {
-        return payments.changeStatus(accounts.findOrCreate(token).userId(), invoiceId, change);
     }
 
     @PutMapping("/{invoiceId}")
