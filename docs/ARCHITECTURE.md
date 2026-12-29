@@ -62,7 +62,7 @@ baaki-backend/                 baaki-agents/
   loadtest/  docs/               tests/
 ```
 
-Module rules: `common` depends on nothing. `account` may use `common`. `invoice` may use `common` and `account`, because every client and invoice belongs to an account. `followup` (replies, suggestions, claim pack) may use `account` and `invoice`. `app` wires them together. Maven blocks anything else.
+Module rules: `common` depends on nothing. `account` may use `common`. `invoice` may use `common` and `account`, because every client and invoice belongs to an account. `followup` (replies, suggestions) may use `account` and `invoice`. `app` wires them together. Maven blocks anything else.
 
 Inside a module, each feature has its own package, such as `client`, holding its controller, service and repository together. Repositories are never `public`, so other packages must go through the service. We add an interface only when something has a second implementation.
 
@@ -135,7 +135,6 @@ All paths start with `/api/v1` and need a signed-in user. The sample workspace r
 | `POST /proposals/{id}/accept` and `/dismiss` | Choose a suggested step |
 | `GET /jobs/{id}` | Check background work |
 | `GET, POST /clients`, `PATCH /clients/{id}`, `PUT /clients/{id}/name`, `PUT /clients/{id}/contact` | Payment habits, tone, name and contact |
-| `GET /invoices/{id}/claim-pack` | Checklist and files |
 | `POST /chat` | Ask Baaki, streamed |
 
 `POST` requests that create something accept an `Idempotency-Key`, so a double tap doesn't create two invoices. Updates send the invoice `version`; a stale one gets `409`.

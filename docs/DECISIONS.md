@@ -77,3 +77,11 @@ Status: 2, 3, 5 and 12 accepted, 4 replaced by 12, the rest proposed. Last updat
 - **Trade-off:** less practice with distributed database design, and growing past one server takes more work. 10K users don't need that.
 - **Why not Firestore:** clients, invoices and payments are closely linked, which suits SQL tables.
 - **Replaces:** decision 4.
+
+## 13. The browser makes the claim pack PDF (chosen by Sumit, 29 December 2026)
+- **Options:** create the PDF in the backend with a library, or print a page from the browser.
+- **Choice:** print a page. The backend already sends everything it needs.
+- **Gains:** Hindi and ₹ work without adding fonts, and there's no library to keep up to date.
+- **Trade-off:** the user picks "Save as PDF" themselves, and page breaks differ a little between browsers.
+- **What it holds:** based on what the government's [guidelines](https://odr.msme.gov.in/assets/pdf/MSE_Scheme_on_ODR_for_Delayed_Payment_Guidelines.pdf) (12.1.4) ask for. Interest isn't worked out.
+- **Reconsider if:** users can't save the PDF on their phones, or Baaki must send it for them.
