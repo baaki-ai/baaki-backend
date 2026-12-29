@@ -43,6 +43,12 @@ class ClientController {
         return clients.change(accounts.findOrCreate(token).userId(), clientId, change);
     }
 
+    @PutMapping("/{clientId}/name")
+    Client rename(
+        @AuthenticationPrincipal Jwt token, @PathVariable UUID clientId, @Valid @RequestBody NameChange change) {
+        return clients.rename(accounts.findOrCreate(token).userId(), clientId, change);
+    }
+
     @PutMapping("/{clientId}/contact")
     Client changeContact(
         @AuthenticationPrincipal Jwt token, @PathVariable UUID clientId, @Valid @RequestBody ContactChange change) {

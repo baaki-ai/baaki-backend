@@ -134,7 +134,7 @@ All paths start with `/api/v1` and need a signed-in user. The sample workspace r
 | `POST /invoices/{id}/payments`, `DELETE /invoices/{id}/payments/{paymentId}` | Record a full or part payment, or undo one |
 | `POST /proposals/{id}/accept` and `/dismiss` | Choose a suggested step |
 | `GET /jobs/{id}` | Check background work |
-| `GET, POST /clients`, `PATCH /clients/{id}`, `PUT /clients/{id}/contact` | Payment habits, tone and contact |
+| `GET, POST /clients`, `PATCH /clients/{id}`, `PUT /clients/{id}/name`, `PUT /clients/{id}/contact` | Payment habits, tone, name and contact |
 | `GET /invoices/{id}/claim-pack` | Checklist and files |
 | `POST /chat` | Ask Baaki, streamed |
 
