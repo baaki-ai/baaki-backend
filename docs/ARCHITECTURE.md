@@ -112,7 +112,9 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 **Postgres design**
 - IDs are random UUIDs, so nobody can guess the next one from a link.
 - `user_id` is the **first part of the primary key** of every table a user owns: `invoice` is keyed by `(user_id, invoice_id)`. Child tables link back with both columns, so a payment can't point to another user's invoice.
+- Every child table has an index on its parent's ID, such as `message(user_id, invoice_id)`. Reading one invoice and deleting an account both need it.
 - Indexes: `invoice(user_id, status, next_check_on)`, `invoice(next_check_on)` for the daily check, a unique index on `agent_job(event_id)`, and a partial index covering only unpublished outbox events.
+- Deleting an `app_user` row deletes everything that belongs to it (`ON DELETE CASCADE`). A test checks every table that has a `user_id`, so a new table can't be forgotten.
 - Queries use Spring's `JdbcClient` with plain SQL. No transaction stays open during an AI call.
 
 Clients may pay in parts. What is still owed is never stored: the view `invoice_owed` works it out from the payments. An invoice is paid when nothing is owed, and a payment changes the invoice's status in the same transaction.
@@ -123,7 +125,8 @@ All paths start with `/api/v1` and need a signed-in user. The sample workspace r
 
 | Method and path | Purpose |
 |---|---|
-| `GET, PUT, DELETE /me` | Profile, preferences, delete account |
+| `GET, PUT, DELETE /me` | Profile, preferences, delete account and everything in it |
+| `GET /me/export` | Everything the user saved, as one JSON file |
 | `GET /today` | Totals and invoices that need attention |
 | `GET, POST /invoices`, `GET, PUT, DELETE /invoices/{id}` | Records. `PUT` corrects the details |
 | `POST /uploads` | Signed link for a PDF or image, up to 5 MB |
