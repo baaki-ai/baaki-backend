@@ -119,7 +119,7 @@ class ReplyTests {
 
     @Test
     void savesNothingIfTheInvoiceCannotBeUpdated() {
-        doThrow(new IllegalStateException("update failed")).when(invoices).recordFollowUp(any(), any(), any(), any());
+        doThrow(new IllegalStateException("update failed")).when(invoices).recordFollowUp(any(), any(), any(), any(), any());
 
         assertThat(reply("r-asha", website, UUID.randomUUID(), json("OTHER", "Hello", "null"))).hasStatus(500);
 

@@ -34,9 +34,10 @@ class ReplyService {
         LocalDate today = India.today(clock);
         checkPromisedDate(reply, today);
         InvoiceSummary invoice = invoices.findSummary(userId, invoiceId);
-
-        if (replies.addIfNew(userId, invoiceId, requestKey, reply)) {
-            invoices.recordFollowUp(userId, invoiceId, reply.type().getEvent(), nextCheck(reply, invoice, today));
+        UUID replyId = UUID.randomUUID();
+        if (replies.addIfNew(userId, invoiceId, replyId, requestKey, reply)) {
+            invoices.recordFollowUp(
+                userId, invoiceId, replyId, reply.type().getEvent(), nextCheck(reply, invoice, today));
         } else if (replies.matches(userId, invoiceId, requestKey, reply)) {
             log.info("Repeated request ignored: userId={}, invoiceId={}", userId, invoiceId);
         } else {

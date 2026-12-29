@@ -103,7 +103,7 @@ Money is stored in paise as whole numbers. Every user-owned table has `user_id`.
 | `message` | user_id, invoice_id, request_key (unique per user), tone, body, sent_at (append-only) |
 | `reply` | user_id, invoice_id, request_key (unique per user), type, body, promised_on, added_at (append-only) |
 | `proposal` | user_id, invoice_id, invoice_version, kind, payload (JSON), status |
-| `timeline_event` | user_id, invoice_id, type, created_at (append-only) |
+| `timeline_event` | user_id, invoice_id, type, created_at (append-only). A message or reply has the same ID as its event |
 | `agent_job` | user_id, event_id (unique), type, status, lease_until, attempts, error |
 | `outbox_event` | id, user_id, type, payload, created_at, published_at |
 | `chat_message` | user_id, role, content, created_at |

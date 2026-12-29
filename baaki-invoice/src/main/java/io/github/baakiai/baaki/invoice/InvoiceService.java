@@ -90,13 +90,14 @@ public class InvoiceService {
     /**
      * Adds what happened to the history, and sets the day to look at the invoice again. Doesn't ask for the version
      * the user was looking at: this has already happened, so an old tab is no reason to refuse it.
+     * The event's ID is the ID of the message or reply.
      */
     @Transactional
-    public void recordFollowUp(UUID userId, UUID invoiceId, EventType event, LocalDate nextCheckOn) {
+    public void recordFollowUp(UUID userId, UUID invoiceId, UUID eventId, EventType event, LocalDate nextCheckOn) {
         if (!invoices.setNextCheck(userId, invoiceId, nextCheckOn)) {
             throw new ConflictException("This invoice is already paid");
         }
-        timeline.add(userId, invoiceId, event);
+        timeline.add(userId, invoiceId, eventId, event);
         log.info("Follow-up recorded: userId={}, invoiceId={}, event={}", userId, invoiceId, event);
     }
 
