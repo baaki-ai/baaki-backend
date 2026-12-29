@@ -43,6 +43,13 @@ public class ClientService {
         return client;
     }
 
+    Client rename(UUID userId, UUID clientId, NameChange change) {
+        Client client = clients.setName(userId, clientId, change.name())
+            .orElseThrow(ClientService::notFound);
+        log.info("Client renamed: userId={}, clientId={}", userId, clientId);
+        return client;
+    }
+
     Client changeContact(UUID userId, UUID clientId, ContactChange change) {
         Client client = clients.setContact(userId, clientId, change)
             .orElseThrow(ClientService::notFound);

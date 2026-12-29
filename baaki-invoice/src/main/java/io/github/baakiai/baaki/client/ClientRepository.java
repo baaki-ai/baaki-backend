@@ -83,6 +83,21 @@ class ClientRepository {
     }
 
     /** Finds nothing if the client belongs to someone else. */
+    Optional<Client> setName(UUID userId, UUID clientId, String name) {
+        return jdbc.sql("""
+                        UPDATE client
+                        SET name = :name, updated_at = now()
+                        WHERE user_id = :userId AND client_id = :clientId
+                        RETURNING client_id, name, contact_person, contact, tone
+                        """)
+            .param("name", name)
+            .param("userId", userId)
+            .param("clientId", clientId)
+            .query(Client.class)
+            .optional();
+    }
+
+    /** Finds nothing if the client belongs to someone else. */
     Optional<Client> setContact(UUID userId, UUID clientId, ContactChange change) {
         return jdbc.sql("""
                         UPDATE client
