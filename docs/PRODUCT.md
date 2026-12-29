@@ -29,7 +29,7 @@ Domain and trademark availability have not been checked.
 
 **Why freelancers first:** you can reach them directly, one person makes the decision, and each has few enough invoices to enter by hand. Shops and manufacturers have bigger sums at stake, but they need accounting-software imports and delivery records.
 
-**Limit:** the government claim route needs Udyam registration, which many freelancers may not have. The reminder journey must therefore be useful without it. Whether registration must come before the work was done needs checking against official sources.
+**Limit:** the government claim route needs Udyam registration, which many freelancers may not have. The reminder journey must therefore be useful without it. The government's [FAQ](https://samadhaan.msme.gov.in/MyMsme/MSEFC/FAQ.aspx) says registration must come before the date of the invoice.
 
 ## 3. The core journey
 
