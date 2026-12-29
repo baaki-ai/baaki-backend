@@ -1,6 +1,6 @@
 # Baaki: decision records
 
-Status: 2, 3, 5 and 12 accepted, 4 replaced by 12, the rest proposed. Last updated 19 December 2026. Product decisions are in [PRODUCT.md](PRODUCT.md).
+Status: 2, 3, 12, 13 and 14 accepted, 4 replaced by 12, 5 replaced by 14, the rest proposed. Last updated 30 December 2026. Product decisions are in [PRODUCT.md](PRODUCT.md).
 
 ## 1. A modular backend plus one AI service
 - **Context:** one developer, 12 weeks. AI work takes seconds; normal requests should take milliseconds.
@@ -29,7 +29,7 @@ Status: 2, 3, 5 and 12 accepted, 4 replaced by 12, the rest proposed. Last updat
 - **Interview answer:** be honest. "10K users don't need Spanner. I chose it to learn distributed database design, and here is what it cost."
 - **Reconsider if:** the monthly cost is too high when the trial ends.
 
-## 5. Kubernetes on GKE (chosen by Sumit, 7 December 2026)
+## 5. Kubernetes on GKE (chosen by Sumit, 7 December 2026, replaced by 14)
 - **Options:** Cloud Run (about $0 at launch), GKE.
 - **Choice:** GKE Autopilot, with Kustomize and GitHub Actions, deployed by commit ID from `baaki-kubernetes`.
 - **Gains:** Kubernetes skills, always-on services, and a full deployment history in Git.
@@ -85,3 +85,15 @@ Status: 2, 3, 5 and 12 accepted, 4 replaced by 12, the rest proposed. Last updat
 - **Trade-off:** the user picks "Save as PDF" themselves, and page breaks differ a little between browsers.
 - **What it holds:** based on what the government's [guidelines](https://odr.msme.gov.in/assets/pdf/MSE_Scheme_on_ODR_for_Delayed_Payment_Guidelines.pdf) (12.1.4) ask for. Interest isn't worked out.
 - **Reconsider if:** users can't save the PDF on their phones, or Baaki must send it for them.
+
+## 14. Free plans instead of Kubernetes (chosen by Sumit, 30 December 2026)
+- **Context:** the goal is a link on a CV that works at any time, for about 10 users a month. The Kubernetes setup would cost about $47 a month once the 90-day credit ends.
+- **Options:** GKE and Cloud SQL, or Cloud Run and Neon.
+- **Choice:** the website on Firebase Hosting, the backend and the AI service on Cloud Run, and Postgres on Neon.
+- **Gains:** about $0 a month, and no deadline when a credit ends.
+- **Trade-off:** the first request after a quiet time is slow, because Java has to start. Neon has no Mumbai region, so the backend and database both run in Singapore.
+- **The sample needs no server.** It runs in the browser, so a recruiter never waits.
+- **What changes:** Pub/Sub pushes events to the worker instead of the worker pulling them (6), and a scheduler calls the daily check instead of a Kubernetes CronJob (7).
+- **Easy to move:** it's a standard container and ordinary Postgres.
+- **Replaces:** decision 5.
+- **Reconsider if:** real users find the slow start annoying, or a free plan changes.
